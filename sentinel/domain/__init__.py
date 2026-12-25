@@ -1,0 +1,35 @@
+"""Modelos de datos de SENTINEL.
+
+Definen qué es cada cosa (un hecho, una hipótesis, un diagnóstico...) y rechazan
+los datos que no cumplen las reglas. No dependen de ninguna otra parte del programa.
+"""
+
+# Se reúnen aquí para poder escribir: from sentinel.domain import Fact
+from .evidence import EvidenceLink, Hypothesis, HypothesisStatus, PendingCheck
+from .facts import Fact, Limitation, Source, ToolRun, ToolStatus
+from .investigation import (
+    AnalysisMode,
+    Diagnosis,
+    IncidentType,
+    Investigation,
+    InvestigationStatus,
+    ResponseLevel,
+)
+
+__all__ = [
+    "AnalysisMode",
+    "Diagnosis",
+    "EvidenceLink",
+    "Fact",
+    "Hypothesis",
+    "HypothesisStatus",
+    "IncidentType",
+    "Investigation",
+    "InvestigationStatus",
+    "Limitation",
+    "PendingCheck",
+    "ResponseLevel",
+    "Source",
+    "ToolRun",
+    "ToolStatus",
+]

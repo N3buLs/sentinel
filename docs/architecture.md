@@ -1,7 +1,7 @@
 # Arquitectura de SENTINEL
 
 > [!IMPORTANT]
-> **Estado: aprobada el 2026-12-25.** FASE 2 en curso. De momento solo existe la interfaz (`frontend/`), con datos simulados. La parte de Python que se describe aquí todavía no está escrita.
+> **Estado: aprobada el 2026-12-25.** FASE 2 en curso. De momento existen la interfaz (`frontend/`), con datos simulados, y los modelos de datos (`sentinel/domain/`). El resto de la parte de Python todavía no está escrito.
 
 ## 1. La idea en un dibujo
 
@@ -173,10 +173,9 @@ Los agentes que no dependen entre sí trabajan a la vez. La medición de rendimi
 ## 6. Modelos de datos
 
 ```python
-from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
 class Strict(BaseModel):
@@ -204,7 +203,7 @@ class ToolRun(Strict):
     params: dict[str, Any]
     status: ToolStatus
     source: Source
-    started_at: datetime
+    started_at: AwareDatetime
     duration_ms: int
 
 
@@ -215,8 +214,8 @@ class Fact(Strict):
     kind: str                # "dns.resolution", "service.state"...
     subject: str             # de qué habla: un adaptador, un servicio...
     data: dict[str, Any]
-    observed_at: datetime    # cuándo se leyó
-    occurred_at: datetime | None = None   # cuándo pasó (eventos)
+    observed_at: AwareDatetime   # cuándo se leyó
+    occurred_at: AwareDatetime | None = None   # cuándo pasó (eventos)
 
 
 class EvidenceLink(Strict):
@@ -276,6 +275,8 @@ class Diagnosis(Strict):
 Una `Investigation` agrupa todo lo anterior con la descripción del usuario, el tipo de incidencia, el estado, el modo (reglas o IA), el origen (real o simulado) y su `Diagnosis`.
 
 El nivel 1 solo se permite si alguna de sus hipótesis está en `CONFIRMED`: lo comprueba el modelo, no la pantalla.
+
+También rechaza un hecho sin su consulta, una mezcla de datos reales y simulados, y un diagnóstico sin terminar la investigación. Las fechas llevan siempre zona horaria (`AwareDatetime`).
 
 > [!NOTE]
 > `EMPTY`, `DENIED` y `FAILED` están separados a propósito. "No hay errores" y "no pude mirar si hay errores" llevan a diagnósticos distintos.
