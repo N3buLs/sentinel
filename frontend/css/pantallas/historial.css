@@ -1,0 +1,277 @@
+/* ============================================================
+   PANTALLA: HISTORIAL
+   ============================================================ */
+
+/* ---------- Línea de tiempo: la raya lima y el brillo que baja por ella ---------- */
+
+.linea-tiempo {
+  position: relative;
+  margin-top: 1.2rem;
+  padding-left: 4.9rem;
+}
+.linea-tiempo::before {
+  content: '';
+  position: absolute;
+  left: 1.1rem;
+  top: 1.5rem;
+  bottom: -1rem;
+  width: 0.5rem;
+  border-radius: 0.5rem;
+  background: linear-gradient(var(--lima) 88%, #d2fb0400);
+  animation: bajar 1.1s var(--suavidad);
+  transform-origin: top;
+}
+/* Brillo blanco que baja por la raya. Lo que se mueve (b) mide lo mismo que la
+   raya, y así basta con desplazarlo; .brillo-linea recorta lo que sobresale. */
+.brillo-linea {
+  position: absolute;
+  left: 0.85rem;
+  top: 0;
+  bottom: -1rem;
+  width: 1rem;
+  overflow: hidden;
+  pointer-events: none;
+}
+.brillo-linea b {
+  display: block;
+  height: calc(100% - 1rem);
+  animation: caer 4.5s 1s linear infinite backwards;
+  opacity: 0;
+}
+.brillo-linea b::before {
+  content: '';
+  display: block;
+  height: 7rem;
+  border-radius: 1rem;
+  background: linear-gradient(#fff0, #fff, #fff0);
+}
+
+/* ---------- Etiqueta de cada día ---------- */
+
+.dia {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin: 1.2rem 0 0.5rem;
+  animation: entrar 0.35s calc(var(--orden) * 25ms) var(--suavidad) backwards;
+}
+.dia b {
+  background: var(--lima);
+  border-radius: 9rem;
+  padding: 0.15rem 1.4rem;
+  font-size: 2rem;
+  letter-spacing: -0.03em;
+}
+.dia span {
+  font-size: 1.65rem;
+  color: #4a4c55;
+}
+.dia i {
+  position: absolute;
+  z-index: 1;
+  left: -5.05rem;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: 0.4rem solid var(--lima);
+  background: #fff;
+  animation: saltar 0.6s calc(var(--orden) * 70ms + 0.2s) var(--suavidad);
+}
+.dia i::before {
+  content: '';
+  position: absolute;
+  inset: 0.05rem;
+  border-radius: 50%;
+  border: 0.32rem solid #0b0d05;
+}
+.dia i::after {
+  content: '';
+  position: absolute;
+  left: 2.6rem;
+  top: 0.95rem;
+  width: 2.2rem;
+  height: 0.2rem;
+  background: #ddf27a;
+}
+
+/* ---------- Una investigación: la fila que siempre se ve ---------- */
+
+.entrada {
+  border: 0.15rem solid var(--borde);
+  border-radius: 1.3rem;
+  background: #fff;
+  margin-top: 0.6rem;
+  transition:
+    background 0.35s,
+    border-color 0.25s,
+    box-shadow 0.25s;
+  animation: entrar 0.35s calc(var(--orden) * 25ms) var(--suavidad) backwards;
+}
+.entrada:hover {
+  border-color: #bfe000;
+  box-shadow: 0 0.8rem 2rem -1.4rem #6f8a00;
+}
+.entrada.abierta {
+  background: linear-gradient(100deg, #f1fbc4, #f7fddf);
+  border-color: #cdeb55;
+}
+.entrada-cabecera {
+  display: flex;
+  align-items: center;
+  padding-right: 1.2rem;
+}
+/* columnas: flecha, hora, icono, título, gravedad, estado y evidencias */
+.entrada-boton {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 2.4rem 6.2rem 6.6rem 1fr 14rem 14.2rem 6.2rem;
+  align-items: center;
+  gap: 2rem;
+  height: 6.3rem;
+  padding: 0 1rem 0 1.8rem;
+}
+.entrada-boton > .icono {
+  stroke-width: 2.8;
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.entrada-boton time {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+.entrada-icono {
+  width: 6.6rem;
+  height: 4.5rem;
+  border-radius: 0.9rem;
+  background: #edfac0;
+  display: grid;
+  place-items: center;
+}
+.entrada-icono .icono {
+  width: 3.2rem;
+  height: 3.2rem;
+  transition: transform 0.35s var(--suavidad);
+}
+.entrada:hover .entrada-icono .icono {
+  transform: scale(1.15) rotate(-4deg);
+}
+.abierta .entrada-icono {
+  background: #dff58a;
+}
+.entrada-estado,
+.entrada-evidencias {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 1.65rem;
+  letter-spacing: -0.045em;
+}
+.entrada-estado .icono {
+  color: #4fb000;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.entrada-estado.sin-causa .icono {
+  color: #6a6c75;
+}
+.entrada-evidencias {
+  font-size: 1.85rem;
+}
+.entrada-evidencias .icono {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.entrada-boton > * {
+  min-width: 0;
+}
+
+/* ---------- Panel que se despliega: detalles, recomendaciones y evidencias ---------- */
+
+.entrada .plegable {
+  visibility: hidden;
+}
+.entrada > .plegable {
+  grid-template-rows: 0fr;
+}
+.entrada.abierta > .plegable {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+.entrada.abierta > .plegable > div {
+  opacity: 1;
+}
+.entrada.abierta .entrada-panel [aria-expanded='true'] + .plegable {
+  visibility: visible;
+}
+.entrada-panel {
+  display: grid;
+  margin: 0 1.2rem 1.1rem;
+  background: #fff;
+  border: 0.15rem solid #e4ebc4;
+  border-radius: 1.2rem;
+  padding: 1.3rem 0;
+  grid-template-columns: 38fr 41fr 43fr;
+}
+.entrada-panel > div {
+  padding: 0 1.7rem 0 2.2rem;
+}
+.entrada-panel > div + div {
+  border-left: 0.15rem solid #cfd1d8;
+}
+.entrada-panel h3 {
+  display: flex;
+  align-items: center;
+  gap: 1.3rem;
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.entrada-panel h3 .icono {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.entrada-panel p {
+  font-size: 1.65rem;
+  letter-spacing: -0.035em;
+  margin-top: 0.7rem;
+  line-height: 1.3;
+}
+.entrada-panel ol li,
+.acordeon ol li {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+  font-size: 1.55rem;
+  letter-spacing: -0.045em;
+  line-height: 1.25;
+  margin-top: 0.8rem;
+}
+.entrada-panel li b,
+.acordeon li b {
+  background: var(--lima);
+  border-radius: 9rem;
+  min-width: 3rem;
+  text-align: center;
+  flex: none;
+}
+.abierta .entrada-panel li,
+.abierta .linea-evidencia {
+  animation: entrar 0.45s calc(0.2s + var(--orden) * 0.1s) var(--suavidad) backwards;
+}
+.entrada-panel > div > button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+}
+.entrada-panel > div > button .flecha {
+  margin-left: auto;
+  width: 2.3rem;
+  height: 2.3rem;
+  transform: rotate(90deg);
+}
+.entrada-panel > div > button[aria-expanded='true'] .flecha {
+  transform: rotate(-90deg);
+}

@@ -1,0 +1,272 @@
+/* ============================================================
+   ANIMACIONES
+   ------------------------------------------------------------
+   Casi todas mueven solo la posición (transform) o la transparencia
+   (opacity): son las dos cosas que el ordenador anima sin esfuerzo.
+   
+   Para que los elementos de una lista entren uno detrás de otro, el
+   HTML les pone su turno en --orden y el CSS lo usa como retraso.
+   ============================================================ */
+
+/* ---------- Movimientos con nombre ---------- */
+
+/* Sube un poco mientras aparece */
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(2.2rem);
+  }
+}
+/* Llega desde la izquierda */
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateX(-2.4rem);
+  }
+}
+/* Una vuelta completa */
+@keyframes girar {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* Círculo que crece y desaparece */
+@keyframes onda {
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+/* Los lobos de los lados salen de detrás del central */
+@keyframes asomar {
+  0%,
+  42%,
+  88%,
+  100% {
+    transform: translateX(var(--distancia));
+  }
+  56%,
+  76% {
+    transform: none;
+  }
+}
+/* El lobo central crece un poco */
+@keyframes latir-lobo {
+  0%,
+  40%,
+  56%,
+  100% {
+    transform: none;
+  }
+  48% {
+    transform: scale(1.04);
+  }
+}
+/* Las orejas se inclinan */
+@keyframes mover-orejas {
+  0%,
+  8%,
+  20%,
+  100% {
+    transform: none;
+  }
+  11%,
+  17% {
+    transform: rotate(-8deg);
+  }
+  14% {
+    transform: none;
+  }
+}
+/* Los ojos se cierran un instante */
+@keyframes parpadear {
+  0%,
+  26%,
+  31%,
+  64%,
+  69%,
+  100% {
+    transform: none;
+  }
+  28.5%,
+  66.5% {
+    transform: scaleY(0.08);
+  }
+}
+/* El logotipo aparece creciendo */
+@keyframes entrar-logo {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+/* Último segmento de los medidores */
+@keyframes atenuar {
+  to {
+    opacity: 0.45;
+  }
+}
+/* Líneas verticales que crecen desde cero */
+@keyframes crecer {
+  from {
+    height: 0;
+  }
+}
+/* Crece y vuelve a su tamaño */
+@keyframes saltar {
+  40% {
+    transform: scale(1.18);
+  }
+}
+/* Aparece la marca de visto */
+@keyframes marcar {
+  to {
+    transform: none;
+  }
+}
+/* Halo alrededor de la fase actual */
+@keyframes halo {
+  50% {
+    box-shadow: 0 0 0 1rem #d2fb0444;
+  }
+}
+/* Halo del nivel de gravedad */
+@keyframes resplandor {
+  50% {
+    box-shadow: 0 0 0 0.7rem #ffc67044;
+  }
+}
+/* Los tramos de la escala se llenan */
+@keyframes rellenar {
+  to {
+    transform: none;
+  }
+}
+/* El reloj del Historial gira hacia atrás */
+@keyframes retroceder {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  85% {
+    transform: rotate(-360deg);
+  }
+}
+/* Iconos de las cifras */
+@keyframes latido {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  80% {
+    transform: scale(1.12);
+  }
+}
+/* La luz se apaga un poco y vuelve */
+@keyframes pulso {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+/* La línea de tiempo se dibuja de arriba abajo */
+@keyframes bajar {
+  from {
+    transform: scaleY(0);
+  }
+}
+/* Brillo que baja por la línea de tiempo */
+@keyframes caer {
+  0% {
+    transform: none;
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(92%);
+    opacity: 0;
+  }
+}
+/* El icono de aviso se balancea */
+@keyframes avisar {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: rotate(-10deg);
+  }
+  80% {
+    transform: rotate(10deg);
+  }
+  90% {
+    transform: rotate(-5deg);
+  }
+}
+/* Barra del espacio utilizado */
+@keyframes llenar {
+  from {
+    width: 0;
+  }
+}
+/* Brillo de la barra del espacio utilizado */
+@keyframes brillar {
+  0%,
+  45% {
+    transform: translateX(-78%);
+  }
+  100% {
+    transform: translateX(36%);
+  }
+}
+/* Brillo que cruza y espera antes de repetirse */
+@keyframes destello {
+  0%,
+  55% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(110%);
+  }
+}
+/* Brillo que cruza una vez */
+@keyframes pasar {
+  to {
+    transform: translateX(110%);
+  }
+}
+
+/* ---------- Sin animaciones: ajuste de la pantalla de Configuración ---------- */
+
+html.sin-animaciones *,
+html.sin-animaciones *::before,
+html.sin-animaciones *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+}
+
+/* ---------- Sin animaciones: cuando lo pide Windows ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}

@@ -1,0 +1,575 @@
+/* ============================================================
+   ADAPTABLE: cambios según el ancho de la ventana
+   ------------------------------------------------------------
+   Se carga el último para poder corregir a los demás archivos.
+   Va de más ancho a más estrecho: cada bloque suma sus cambios a
+   los anteriores.
+   ============================================================ */
+
+/* ---------- Hasta 1420 px: los textos largos pueden ocupar dos líneas ---------- */
+
+@media (max-width: 1420px) {
+  /* Estructura */
+  header p {
+    white-space: normal;
+  }
+
+  /* Análisis */
+  .agente small {
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+
+/* ---------- Hasta 1270 px: el menú se queda solo con los iconos ---------- */
+
+@media (max-width: 1270px) {
+  /* Estructura */
+  body {
+    grid-template-columns: 9rem minmax(0, 1fr);
+  }
+  aside {
+    padding-inline: 1.5rem;
+  }
+  .logo {
+    padding-left: 0;
+  }
+  .manada {
+    width: 6rem;
+  }
+  .logo span,
+  nav span,
+  .equipo {
+    display: none;
+  }
+  nav button {
+    padding: 0 1.5rem;
+  }
+  .barra-texto p,
+  .texto-doble small,
+  .dos-columnas small,
+  .nota {
+    white-space: normal;
+  }
+
+  /* Barra negra */
+  .cifras {
+    grid-template-columns: repeat(4, auto);
+  }
+  .cifras > div {
+    padding-left: 2rem;
+    gap: 1.3rem;
+  }
+  .cifras .icono {
+    width: 3.8rem;
+    height: 3.8rem;
+    flex: none;
+  }
+}
+
+/* ---------- Hasta 1130 px: todo en una columna ---------- */
+
+@media (max-width: 1130px) {
+  /* Estructura */
+  .dos-columnas .suave,
+  .investigacion .suave {
+    white-space: normal;
+  }
+  .ventana {
+    gap: 2.2rem;
+  }
+
+  /* Barra negra */
+  .panel-agentes,
+  #barra-lateral {
+    display: none !important;
+  }
+  .barra-contenido,
+  .analizando .barra-contenido,
+  .terminado .barra-contenido {
+    padding-left: 26rem;
+  }
+  .barra-texto,
+  .analizando .barra-texto {
+    padding: 0 2.5rem;
+  }
+
+  /* Listas */
+  .filtros {
+    flex-wrap: wrap;
+  }
+  .buscador {
+    flex-basis: 100%;
+  }
+  .filtros .desplegable {
+    flex: 1;
+  }
+
+  /* Inicio */
+  .medidores {
+    gap: 1.4rem;
+  }
+  .medidores .tarjeta {
+    padding-inline: 2rem;
+  }
+  .datos-equipo div {
+    padding-inline: 1.8rem;
+  }
+  .tarjeta-ultimo > .icono {
+    margin: 0 3rem;
+  }
+
+  /* Diagnóstico */
+  .dos-columnas,
+  .investigacion,
+  .mitades,
+  .informes-columnas,
+  .ajustes,
+  .entrada-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dos-columnas,
+  .investigacion,
+  .mitades {
+    gap: 2.4rem;
+  }
+  .dos-columnas::before {
+    display: none;
+  }
+
+  /* Resultado */
+  .problema {
+    grid-template-columns: 11.3rem 1fr;
+  }
+  .panel-gravedad {
+    grid-column: 1/-1;
+    border-left: 0;
+    border-top: 0.15rem solid var(--borde);
+    padding: 1.4rem 0 0;
+  }
+  .evidencia > button {
+    grid-template-columns: 3rem 1fr 2.4rem;
+  }
+  .evidencia .etiqueta,
+  .evidencia .relevancia {
+    display: none;
+  }
+
+  /* Historial */
+  .entrada-panel {
+    gap: 1.5rem;
+  }
+  .entrada-panel > div + div {
+    border-left: 0;
+  }
+
+  /* Informes */
+  .filtros-informes .buscador {
+    flex-basis: 50%;
+  }
+
+  /* Configuración */
+  .ajuste .desplegable {
+    width: 27rem;
+  }
+}
+
+/* ---------- Hasta 900 px: la barra negra crece según su contenido ---------- */
+
+@media (max-width: 900px) {
+  /* Piezas básicas */
+  .acciones {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .acciones .nota {
+    flex: none;
+  }
+
+  /* Barra negra */
+  .resumen#barra-negra.activo {
+    height: auto;
+    min-height: 0;
+  }
+  .resumen .barra-contenido {
+    position: relative;
+    padding: 1.8rem 0;
+  }
+  .cifras {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.6rem 0;
+    padding: 1.6rem 0;
+  }
+  .cifras > div + div::before {
+    display: none;
+  }
+  #barra-negra.activo:not(.resumen) {
+    height: auto;
+    min-height: 14rem;
+  }
+  #barra-negra:not(.resumen) .barra-contenido {
+    position: relative;
+    min-height: 14rem;
+    padding-block: 1.2rem;
+  }
+  .preparado {
+    flex-wrap: wrap;
+  }
+  .preparado * {
+    white-space: normal;
+  }
+
+  /* Desplegables */
+  .desplegable-boton span,
+  .dos-columnas span,
+  .mitades span {
+    white-space: normal;
+  }
+
+  /* Listas */
+  .texto-doble b,
+  .agente b,
+  .dos-columnas b {
+    white-space: normal;
+  }
+  .texto-doble b,
+  .texto-doble small,
+  .agente b,
+  .registro li,
+  .cifras b {
+    overflow-wrap: anywhere;
+  }
+
+  /* Resultado */
+  .problema .etiqueta {
+    white-space: normal;
+  }
+
+  /* Historial */
+  .entrada-boton {
+    height: auto;
+    min-height: 6.4rem;
+    padding-block: 0.8rem;
+    grid-template-columns: 2.4rem auto minmax(0, 1fr) auto auto auto;
+  }
+  .entrada-estado,
+  .entrada-icono {
+    display: none;
+  }
+}
+
+/* ---------- Hasta 760 px (móvil): el menú baja al borde inferior ---------- */
+
+@media (max-width: 760px) {
+  /* Base */
+  html {
+    font-size: 8px;
+  }
+  h1 {
+    font-size: 3.6rem;
+  }
+
+  /* Estructura */
+  body {
+    grid-template: minmax(0, 1fr) auto/minmax(0, 1fr);
+  }
+  aside {
+    order: 2;
+    display: block;
+    padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom));
+  }
+  .logo {
+    display: none;
+  }
+  aside canvas {
+    -webkit-mask-image: none;
+    mask-image: none;
+    opacity: 0.45;
+  }
+  nav {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+  }
+  nav button {
+    justify-content: center;
+    padding: 0;
+    height: 5.6rem;
+  }
+  #marca-menu {
+    right: auto;
+    width: 20%;
+    height: 5.6rem;
+    transform: translateX(calc(var(--posicion, 0) * 100%));
+  }
+  .pagina {
+    padding: 1.8rem 1.6rem 2.4rem;
+  }
+  header {
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .ventana {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .ventana svg {
+    display: none;
+  }
+  #icono-cabecera {
+    width: 6rem;
+    height: 6rem;
+    margin-right: 0.5rem;
+  }
+  #icono-cabecera .icono {
+    width: 3.8rem;
+    height: 3.8rem;
+  }
+
+  /* Piezas básicas */
+  .nota {
+    flex: none;
+  }
+  .boton {
+    white-space: normal;
+  }
+
+  /* Barra negra */
+  #barra-negra canvas {
+    opacity: 0.35;
+  }
+  #barra-negra.activo {
+    height: auto;
+    min-height: 14rem;
+  }
+  #barra-negra .barra-contenido {
+    position: relative;
+    padding: 1.8rem 0;
+  }
+  .barra-contenido::before {
+    display: none;
+  }
+  .barra-texto > * {
+    white-space: normal;
+  }
+  .datos-barra .icono {
+    display: none;
+  }
+  .datos-barra > div {
+    white-space: normal;
+  }
+  .datos-barra > div + div {
+    padding-left: 1.4rem !important;
+    margin-left: 1.4rem !important;
+  }
+  #barra-negra #lienzo-radar {
+    display: none;
+  }
+
+  /* Desplegables */
+  .desplegable-lista {
+    max-width: 88vw;
+  }
+
+  /* Listas */
+  .filtros .desplegable,
+  .limpiar {
+    flex: 1 1 45%;
+  }
+  .ajustes-titulo p,
+  .ajuste > b {
+    white-space: normal;
+  }
+  .pie-lista {
+    flex-wrap: wrap;
+    gap: 1.2rem;
+  }
+  .paginas button,
+  .informes-tabla .paginas button {
+    width: 4.4rem;
+    height: 4.4rem;
+  }
+
+  /* Inicio */
+  .medidores,
+  .metricas,
+  .comprobado,
+  .problema,
+  .panel-gravedad {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pregunta form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pregunta form .boton {
+    min-height: 6rem;
+  }
+  .datos-equipo {
+    flex-wrap: wrap;
+  }
+  .datos-equipo div {
+    flex-basis: 50%;
+    border: 0 !important;
+  }
+  .tarjeta-ultimo {
+    flex-wrap: wrap;
+    gap: 1.6rem;
+    padding: 2rem;
+  }
+  .tarjeta-ultimo > .icono {
+    display: none;
+  }
+  .tarjeta-ultimo div {
+    border: 0;
+    padding: 0;
+    flex-basis: 100%;
+  }
+
+  /* Diagnóstico */
+  .componentes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Análisis */
+  .agente > button {
+    grid-template-columns: 6.4rem 0.4rem minmax(0, 1fr) 5rem 2.4rem;
+  }
+  .agente .mini-progreso,
+  .agente canvas,
+  .agente .etiqueta,
+  .tiempo-real {
+    display: none;
+  }
+  .registro {
+    padding-left: 1.6rem;
+  }
+
+  /* Historial */
+  .linea-tiempo {
+    padding-left: 3.6rem;
+  }
+  .linea-tiempo::before {
+    left: 0.7rem;
+  }
+  .brillo-linea {
+    left: 0.45rem;
+  }
+  .dia i {
+    left: -3.9rem;
+  }
+  .dia i::after {
+    width: 1.1rem;
+  }
+  .entrada-boton {
+    gap: 1.2rem;
+    grid-template-columns: 2.4rem minmax(0, 1fr) auto auto;
+    padding-inline: 1.2rem 0.4rem;
+  }
+  .entrada-boton time,
+  .entrada-evidencias {
+    display: none;
+  }
+  .entrada-panel > div {
+    padding: 0 1.5rem;
+  }
+
+  /* Informes */
+  .filtros-informes .buscador,
+  .filtros-informes > .boton {
+    flex-basis: 100%;
+  }
+  .tabla-cabecera b:nth-child(3),
+  .tabla-cabecera b:nth-child(4),
+  .informe-tipo,
+  .informe-boton time {
+    display: none;
+  }
+  .tabla-cabecera {
+    grid-template-columns: 1.9rem 1fr auto;
+  }
+  .informe-boton {
+    grid-template-columns: 3.6rem minmax(0, 1fr) auto;
+  }
+  .exportar {
+    flex-wrap: wrap;
+  }
+  .exportar > * {
+    flex: 1 1 45% !important;
+  }
+  .detalle-cabecera {
+    flex-wrap: wrap;
+  }
+  .pestanas button {
+    flex-direction: column;
+    gap: 0.2rem;
+    height: 6rem;
+    font-size: 1.5rem;
+  }
+  .pestanas .icono {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  /* Configuración */
+  .ajuste {
+    flex-wrap: wrap;
+    gap: 0.9rem 1.5rem;
+    padding: 1rem 0;
+  }
+  .ajuste .desplegable,
+  .ajustes-tarjeta:nth-child(even) .ajuste .desplegable,
+  .ruta,
+  .espacio,
+  #estado-conexion {
+    width: 100%;
+  }
+  .ajuste .desplegable-boton,
+  .ruta,
+  .repositorio {
+    height: 4.6rem;
+  }
+  .repositorio {
+    width: 100%;
+  }
+}
+
+/* ---------- Hasta 480 px: móviles normales ---------- */
+
+@media (max-width: 480px) {
+  /* Barra negra */
+  .cifras > div {
+    padding-left: 1.4rem;
+    gap: 0.9rem;
+    min-width: 0;
+  }
+  .cifras .icono {
+    width: 3rem;
+    height: 3rem;
+  }
+  .cifras b {
+    font-size: 2rem;
+  }
+  .cifras span {
+    font-size: 1.5rem;
+    min-width: 0;
+  }
+
+  /* Análisis */
+  .registro li {
+    white-space: normal;
+  }
+
+  /* Informes */
+  .detalle-fecha {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- Hasta 360 px: móviles muy pequeños ---------- */
+
+@media (max-width: 360px) {
+  /* Barra negra */
+  .cifras b {
+    font-size: 1.7rem;
+  }
+}

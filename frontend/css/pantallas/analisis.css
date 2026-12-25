@@ -1,0 +1,248 @@
+/* ============================================================
+   PANTALLA: ANÁLISIS EN CURSO
+   ============================================================ */
+
+/* ---------- Reparto: fases a la izquierda y agentes a la derecha ---------- */
+
+.investigacion {
+  display: grid;
+  grid-template-columns: 40rem 1fr;
+  gap: 1.8rem;
+  align-items: stretch;
+}
+.investigacion .tarjeta {
+  padding: 1rem 1.3rem 1.5rem;
+}
+.investigacion h2 {
+  font-size: 2.9rem;
+}
+
+/* ---------- Fases: hecha, actual y pendiente ---------- */
+
+.fases {
+  margin-top: 2.2rem;
+}
+.fases li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 5.4rem;
+  margin-bottom: 0.5rem;
+  padding: 0 1.8rem;
+  border-radius: 1rem;
+  font-size: 2.2rem;
+  white-space: nowrap;
+  transition: background 0.4s;
+  letter-spacing: -0.055em;
+  gap: 2.4rem;
+}
+.fases li::after {
+  content: '';
+  position: absolute;
+  left: 3.35rem;
+  top: 4.4rem;
+  height: 2.7rem;
+  width: 0.4rem;
+  background: #c9cad2;
+  transition: background 0.4s;
+}
+.fases li:last-child::after {
+  display: none;
+}
+.fases .actual {
+  background: linear-gradient(90deg, #f4fccb, #effbb4);
+  font-weight: 800;
+}
+.fases .hecha::after {
+  background: #9fe000;
+}
+.fases span {
+  position: relative;
+  z-index: 1;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  border: 0.45rem solid #c9cad2;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+.fases span .icono {
+  width: 2.2rem;
+  height: 2.2rem;
+  stroke-width: 3.2;
+  opacity: 0;
+  transform: scale(0.3);
+  transition: 0.35s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.fases .hecha span {
+  background: #9fe000;
+  border-color: #9fe000;
+}
+.fases .hecha .icono {
+  opacity: 1;
+  transform: none;
+}
+.fases .actual span {
+  border-color: #a8e400;
+}
+/* el halo va aparte y en su propia capa: así no obliga a repintar la tarjeta */
+.fases .actual span::before {
+  content: '';
+  position: absolute;
+  inset: -0.45rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0.4rem #e7ff66;
+  animation: halo 1.4s infinite;
+  will-change: transform;
+}
+
+/* ---------- Cabecera de la lista de agentes ---------- */
+
+.agentes-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.3rem;
+  padding: 0 0.3rem 0 0.9rem;
+}
+.tiempo-real {
+  display: flex;
+  gap: 1.2rem;
+  align-items: center;
+  border: 0.15rem solid var(--borde);
+  border-radius: 1.3rem;
+  padding: 0.9rem 1.8rem;
+  font-size: 1.8rem;
+  background: #fff;
+  white-space: nowrap;
+}
+.tiempo-real .luz {
+  background: #9fe000;
+  box-shadow: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+/* ---------- Un agente ---------- */
+
+.agente {
+  border: 0.18rem solid var(--borde);
+  border-radius: 1.4rem;
+  margin-top: 0.7rem;
+  overflow: hidden;
+  background: #fff;
+  transition: border-color 0.3s;
+  animation: entrar 0.5s calc(0.15s + var(--orden) * 80ms) var(--suavidad) backwards;
+}
+.agente.trabajando {
+  border-color: #d9f07a;
+}
+/* columnas: icono, raya, nombre, porcentaje, barra, gráfica, estado y flecha */
+.agente > button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 6.4rem 0.4rem 1fr 5rem 13.4rem 8rem 13rem 2.4rem;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0.5rem 1.3rem 0.5rem 0.8rem;
+}
+.agente > button:hover {
+  background: #fbfdef;
+}
+.agente > button > u {
+  height: 3.8rem;
+  border-radius: 1rem;
+  background: #a8e400;
+}
+.agente-icono {
+  width: 6.4rem;
+  height: 5.6rem;
+  border-radius: 1.2rem;
+  background: #131a00;
+  color: var(--lima);
+  display: grid;
+  place-items: center;
+}
+.agente-icono .icono {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.agente b,
+.agente small {
+  display: block;
+  letter-spacing: -0.035em;
+}
+.agente b {
+  font-size: 2.05rem;
+}
+.agente small {
+  font-size: 1.75rem;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agente em {
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+.mini-progreso {
+  contain: strict; /* al llenarse no obliga a recalcular la fila */
+  height: 1.5rem;
+  border-radius: 1rem;
+  background: #dddde3;
+  overflow: hidden;
+}
+.mini-progreso i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, #a8e400, #beeb00);
+  transition: width 0.2s linear;
+}
+.agente canvas {
+  width: 8rem;
+  height: 4rem;
+}
+.agente .etiqueta {
+  padding: 0.7rem 0;
+  background: #f1fbc0;
+}
+.trabajando .etiqueta .icono {
+  animation: girar 1.2s linear infinite;
+}
+.agente-nombre {
+  min-width: 0;
+}
+
+/* ---------- Registro: lo que ha comprobado cada agente ---------- */
+
+.registro {
+  padding: 0 1.6rem 0 10.8rem;
+  font-size: 1.85rem;
+}
+.registro li {
+  padding: 0.3rem 0;
+  animation: entrar 0.35s var(--suavidad);
+}
+.registro li:last-child {
+  padding-bottom: 1.2rem;
+}
+.registro li::before {
+  content: '✓ ';
+  font-weight: 800;
+  color: var(--oliva);
+}
+.registro li.relevante::before {
+  content: '! ';
+  color: #8a4b00;
+}

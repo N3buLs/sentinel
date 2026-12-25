@@ -1,0 +1,304 @@
+/* ============================================================
+   PIEZAS BÁSICAS: se usan en varias pantallas
+   ============================================================ */
+
+/* ---------- Tarjeta ---------- */
+
+.tarjeta {
+  border: 0.15rem solid var(--borde);
+  border-radius: 1.6rem;
+  background: #fff;
+  padding: 1.8rem 2.2rem;
+}
+
+/* ---------- Botones ----------
+   El principal es lima y lo recorre un brillo; la marca del menú comparte ese brillo. */
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+  height: 6rem;
+  padding: 0 3.6rem;
+  border-radius: 1.4rem;
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  border: 0.2rem solid var(--borde);
+  background: #fff;
+  transition:
+    transform 0.2s var(--suavidad),
+    box-shadow 0.25s;
+  white-space: nowrap;
+}
+.boton:hover {
+  transform: translateY(-0.2rem);
+  box-shadow: 0 1rem 2rem -1.2rem #0007;
+}
+.boton:active {
+  transform: scale(0.98);
+}
+.boton.principal {
+  border-color: transparent;
+  position: relative;
+  background: var(--lima);
+  overflow: hidden;
+}
+.boton.principal:hover {
+  box-shadow: 0 1.2rem 2.8rem -1rem #a5c800;
+}
+/* el brillo es una capa que cruza por encima */
+.boton.principal::after,
+#marca-menu::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, #f4ffb4 50%, transparent 65%);
+  transform: translateX(-110%);
+  animation: destello 5s 1s infinite;
+  pointer-events: none;
+}
+
+/* ---------- Fila de botones al final de una pantalla, con una nota ---------- */
+
+.acciones {
+  display: flex;
+  gap: 1.8rem;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 2.6rem;
+}
+.nota {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+  background: #ededf0;
+  border-radius: 1.4rem;
+  min-height: 6rem;
+  padding: 0.8rem 2rem;
+}
+
+/* ---------- Campos de texto ---------- */
+
+input[type='text'],
+textarea {
+  width: 100%;
+  border: 0.18rem solid var(--borde);
+  border-radius: 1.4rem;
+  background: #fff;
+  padding: 1.9rem 2.4rem;
+  resize: none;
+  display: block;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+input:focus,
+textarea:focus {
+  outline: 0;
+  border-color: #9dbe00;
+  box-shadow: 0 0 0 0.4rem #d2fb0455;
+}
+::placeholder {
+  color: #55575f;
+  opacity: 1;
+}
+
+/* ---------- Casillas de selección: marcada, vacía o a medias ---------- */
+
+input[type='checkbox'] {
+  appearance: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 0.2rem solid #5d5f68;
+  border-radius: 0.45rem;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: 0.2s;
+  margin: 0;
+  flex: none;
+}
+/* el visto se dibuja con dos bordes girados 45 grados */
+input[type='checkbox']::after {
+  content: '';
+  width: 1rem;
+  height: 0.5rem;
+  border: solid #000;
+  border-width: 0 0 0.26rem 0.26rem;
+  transform: translateY(-0.12rem) rotate(-45deg) scale(0);
+  transition: transform 0.25s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+input[type='checkbox']:checked,
+input[type='checkbox']:indeterminate {
+  background: var(--lima);
+  border-color: #7c9600;
+}
+input[type='checkbox']:checked::after {
+  transform: translateY(-0.12rem) rotate(-45deg);
+}
+input[type='checkbox']:indeterminate::after {
+  transform: none;
+  border-left: 0;
+  height: 0.1rem;
+}
+
+/* ---------- Etiqueta redondeada ---------- */
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: #effbb0;
+  border-radius: 9rem;
+  padding: 0.7rem 1.5rem;
+  font-size: 1.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.etiqueta .icono {
+  width: 2rem;
+  height: 2rem;
+}
+
+/* ---------- Marca verde de visto ---------- */
+
+.marca {
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  background: var(--lima-oscuro);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  transform: scale(0);
+  transition: transform 0.4s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.marca .icono {
+  width: 2rem;
+  height: 2rem;
+  stroke-width: 3.2;
+}
+[aria-checked='true'] > .marca {
+  transform: none;
+}
+
+/* ---------- Luz verde que late: algo está activo ---------- */
+
+.luz {
+  position: relative;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--lima);
+  flex: none;
+  box-shadow: 0 0 1.2rem var(--lima);
+}
+.luz::before,
+.luz::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 0.2rem solid var(--lima);
+  animation: onda 2.2s ease-out infinite;
+}
+.luz::after {
+  animation-delay: 1.1s;
+}
+
+/* ---------- Plegables ----------
+   El botón cambia aria-expanded y el bloque siguiente se abre (js/componentes/plegable.js). */
+
+.flecha {
+  transition: transform 0.35s var(--suavidad);
+}
+[aria-expanded='true'] > .flecha {
+  transform: rotate(90deg);
+}
+/* truco para animar la altura: la fila pasa de 0fr (cerrada) a 1fr (abierta) */
+.plegable {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0.42s;
+}
+.plegable > div {
+  overflow: hidden;
+  min-height: 0;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+[aria-expanded='true'] + .plegable {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+[aria-expanded='true'] + .plegable > div {
+  opacity: 1;
+}
+
+/* partes que se desplazan mientras se abre un bloque: plegable.js pone y quita la clase */
+.en-movimiento {
+  will-change: transform;
+}
+
+/* ---------- Título de tarjeta con icono ---------- */
+
+.titulo-tarjeta {
+  display: flex;
+  align-items: center;
+  gap: 2.2rem;
+  font-size: 2.7rem;
+  margin-bottom: 1.1rem;
+}
+.titulo-tarjeta .icono {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+/* ---------- Mensaje cuando no hay nada que enseñar ---------- */
+
+.vacio {
+  text-align: center;
+  padding: 6rem 2rem;
+  border: 0.2rem dashed #c9cbd0;
+  border-radius: 1.6rem;
+  background: #fff;
+}
+.vacio .icono {
+  width: 5rem;
+  height: 5rem;
+  margin-bottom: 1rem;
+}
+
+/* ---------- Aviso que aparece abajo y se va solo ---------- */
+
+#aviso {
+  position: fixed;
+  z-index: 9;
+  left: 50%;
+  bottom: 3rem;
+  background: #000;
+  color: #fff;
+  border-radius: 1.4rem;
+  padding: 1.7rem 2.6rem;
+  border-left: 0.6rem solid var(--lima);
+  transform: translate(-50%, 12rem);
+  opacity: 0;
+  visibility: hidden;
+  transition: 0.45s var(--suavidad);
+  max-width: 90vw;
+}
+#aviso.activo {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  visibility: visible;
+}

@@ -1,0 +1,210 @@
+/* ============================================================
+   ALTURA: cada pantalla aprovecha el alto de la ventana
+   ------------------------------------------------------------
+   Si sobra sitio por debajo, se reparte entre las secciones. Si
+   falta, los márgenes se encogen un poco. Resultados no aparece
+   porque su contenido ya es más largo que la ventana.
+   Los max-height evitan que las tarjetas crezcan demasiado.
+   ============================================================ */
+
+/* ---------- La página ocupa, como mínimo, todo el alto ----------
+   La cabecera y la barra negra miden lo justo; la pantalla se queda con el resto. */
+
+@media (min-width: 761px) {
+  .pagina {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  .pantalla.activo {
+    flex: 1 0 auto;
+  }
+
+  /* Inicio: las tarjetas siguen compactas y se separan las secciones */
+  #inicio.activo {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .medidores {
+    margin: 2.5rem 0;
+  }
+  #ultimo {
+    flex: 0 1 24rem;
+    display: flex;
+    flex-direction: column;
+  }
+  .tarjeta-ultimo {
+    flex: 1;
+  }
+  .tarjeta-ultimo div {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+  }
+}
+
+/* ---------- Pantallas de dos columnas (de 1131 px en adelante) ---------- */
+
+@media (min-width: 1131px) {
+  #diagnostico.activo,
+  #analisis.activo,
+  #informes.activo,
+  #config.activo {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Diagnóstico: las opciones y el cuadro para escribir se reparten el alto */
+  .dos-columnas {
+    flex: 1;
+    max-height: 100rem;
+  }
+  .dos-columnas > div {
+    display: flex;
+    flex-direction: column;
+  }
+  #opciones {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .opcion {
+    flex: 1 0 auto;
+    max-height: 11rem;
+  }
+  .opcion:first-child {
+    margin-top: 0;
+  }
+  .cuadro-texto {
+    flex: 1;
+    display: flex;
+  }
+  .cuadro-texto textarea {
+    height: auto;
+    min-height: 12rem;
+  }
+
+  /* Análisis: las fases se separan y los agentes crecen un poco */
+  .investigacion {
+    flex: 1;
+    max-height: 100rem;
+  }
+  .investigacion:has([aria-expanded='true']) {
+    max-height: none;
+  }
+  .investigacion .tarjeta,
+  .fases,
+  #agentes {
+    display: flex;
+    flex-direction: column;
+  }
+  .fases,
+  #agentes {
+    flex: 1;
+  }
+  .fases li {
+    flex: 1 0 auto;
+    max-height: 9rem;
+  }
+  /* la raya une un círculo con el siguiente, mida lo que mida la fila */
+  .fases li::after {
+    top: calc(50% + 1.7rem);
+    height: calc(100% - 2.7rem);
+  }
+  .agente {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    max-height: 11rem;
+  }
+  .agente > button {
+    flex: 1 0 auto;
+  }
+  .agente:has([aria-expanded='true']) {
+    flex-grow: 0;
+    max-height: none;
+  }
+
+  /* Informes: crecen las filas de la tabla y el texto del informe */
+  .informes-columnas {
+    flex: 1;
+  }
+  #filas-informes {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .informe-fila {
+    flex: 1 0 auto;
+    max-height: 11.5rem;
+  }
+  .informe-boton {
+    height: auto;
+    align-self: stretch;
+  }
+  .informe-detalle {
+    display: flex;
+    flex-direction: column;
+  }
+  .contenido-pestana {
+    flex: 1 0 auto;
+  }
+
+  /* Configuración: las filas de ajustes se separan por igual */
+  .ajustes {
+    flex: 1;
+  }
+  .ajustes-tarjeta {
+    display: flex;
+    flex-direction: column;
+  }
+  .ajuste {
+    flex: 1 0 auto;
+    max-height: 7.5rem;
+  }
+}
+
+/* ---------- Ventanas bajas, como la de un portátil pequeño ----------
+   Menos margen, para que Inicio y el análisis quepan sin deslizar. */
+
+@media (min-width: 1131px) and (max-height: 799px) {
+  .pagina {
+    padding-top: 1.8rem;
+    padding-bottom: 1.6rem;
+  }
+  header {
+    margin-bottom: 2.2rem;
+  }
+  .medidores {
+    margin: 1.8rem 0 2.2rem;
+  }
+  .pregunta {
+    padding-bottom: 2.4rem;
+    margin-bottom: 1.8rem;
+  }
+  #ultimo {
+    flex-basis: auto;
+  }
+  #analisis .acciones {
+    margin-top: 1.2rem;
+  }
+  .agente-icono {
+    height: 5rem;
+  }
+  .fases li {
+    height: 5rem;
+  }
+  .fases {
+    margin-top: 1.4rem;
+  }
+  .entrada-boton {
+    height: 5.8rem;
+  }
+  .dia {
+    margin-top: 0.8rem;
+  }
+}

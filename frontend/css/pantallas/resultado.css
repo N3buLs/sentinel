@@ -1,0 +1,272 @@
+/* ============================================================
+   PANTALLA: RESULTADO
+   ============================================================ */
+
+/* ---------- Problema encontrado ---------- */
+
+#resultado .tarjeta {
+  padding: 1.4rem 2.2rem;
+}
+.problema {
+  display: grid;
+  grid-template-columns: 11.3rem 1fr 55rem;
+  gap: 2.6rem;
+  align-items: center;
+  border-color: var(--lima-borde) !important;
+  border-width: 0.25rem !important;
+}
+.problema.sin-gravedad {
+  grid-template-columns: 11.3rem 1fr;
+}
+.icono-grande {
+  width: 11.3rem;
+  height: 11.3rem;
+  border-radius: 1.2rem;
+  background: linear-gradient(160deg, #effba8, #e2f582);
+  display: grid;
+  place-items: center;
+}
+.icono-grande .icono {
+  width: 7.2rem;
+  height: 7.2rem;
+  animation: saltar 3s infinite var(--suavidad);
+}
+.problema h2 {
+  font-size: 3.5rem;
+  margin: 0.7rem 0 0.2rem;
+}
+.problema .etiqueta {
+  background: #e8f88f;
+  font-size: 1.9rem;
+  padding: 0.4rem 1.5rem;
+}
+
+/* ---------- Nivel de gravedad y su escala de cuatro tramos ---------- */
+
+.panel-gravedad {
+  border-left: 0.15rem solid #9a9ca6;
+  padding-left: 2.8rem;
+  display: grid;
+  grid-template-columns: 16.4rem 1fr;
+  gap: 0.9rem 2.6rem;
+  align-items: center;
+}
+.panel-gravedad > div:first-child {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  font-size: 2.2rem;
+}
+.panel-gravedad .nivel-gravedad {
+  display: flex;
+  gap: 1.6rem;
+  align-items: center;
+  justify-content: center;
+  background: #ffc670;
+  border-radius: 1.1rem;
+  height: 5.2rem;
+  font-weight: 800;
+  font-size: 3rem;
+  position: relative;
+}
+/* el halo va aparte y en su propia capa: así no obliga a repintar la tarjeta */
+.nivel-gravedad::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 1.1rem;
+  animation: resplandor 2s infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+.panel-gravedad .nivel-gravedad .icono {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.escala {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  font-size: 1.9rem;
+  letter-spacing: -0.035em;
+  text-align: center;
+}
+.escala i {
+  display: block;
+  height: 1.7rem;
+  border-radius: 1rem;
+  background: #cfcfd4;
+  margin-bottom: 0.9rem;
+  position: relative;
+  overflow: hidden;
+}
+/* --color-tramo lo pone resultado.js: los tramos sin alcanzar son transparentes */
+.escala i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  background: var(--color-tramo);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: rellenar 0.45s calc(0.5s + var(--orden) * 0.28s) var(--suavidad) forwards;
+}
+
+/* ---------- Detalles y métricas ---------- */
+
+.mitades {
+  display: grid;
+  grid-template-columns: 55.8rem 1fr;
+  gap: 1.6rem;
+  margin: 1.6rem 0;
+}
+.metricas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.7rem;
+  margin: 0 -0.7rem;
+}
+.metricas div {
+  display: flex;
+  align-items: center;
+  gap: 1.3rem;
+  background: linear-gradient(120deg, #f1fbc0, #f8fde0);
+  border-radius: 1.2rem;
+  padding: 1.5rem 1.3rem;
+  font-size: 1.75rem;
+  letter-spacing: -0.06em;
+  min-height: 9rem;
+  transition: transform 0.3s var(--suavidad);
+}
+.metricas div:hover {
+  transform: translateY(-0.3rem);
+}
+.metricas u {
+  width: 5.2rem;
+  height: 5.2rem;
+  border-radius: 50%;
+  background: #e3f78a;
+  color: var(--oliva);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.metricas .icono {
+  width: 3.6rem;
+  height: 3.6rem;
+}
+.metricas b {
+  display: block;
+  font-size: 3rem;
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+}
+.metricas button .icono {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.metricas button {
+  vertical-align: middle;
+}
+
+/* ---------- Recomendaciones ---------- */
+
+.recomendaciones li {
+  display: flex;
+  gap: 3rem;
+  align-items: center;
+  background: linear-gradient(90deg, #f6fdd8, #f3fcc9);
+  border-radius: 1rem;
+  padding: 0.35rem 2.5rem;
+  margin-top: 0.7rem;
+  animation: entrar 0.5s calc(0.35s + var(--orden) * 0.12s) var(--suavidad) backwards;
+}
+.recomendaciones li b {
+  background: linear-gradient(var(--lima), #b9e600);
+  border-radius: 9rem;
+  min-width: 4.2rem;
+  text-align: center;
+  font-size: 2.2rem;
+}
+
+/* ---------- Evidencias técnicas ---------- */
+
+.evidencias {
+  margin-top: 1.4rem;
+}
+.evidencias > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+.evidencias > button .titulo-tarjeta {
+  margin: 0;
+}
+.evidencias > button .flecha {
+  margin-left: auto;
+  transform: rotate(90deg);
+}
+.evidencias > button[aria-expanded='true'] .flecha {
+  transform: rotate(-90deg);
+}
+.evidencias > .plegable > div > :first-child {
+  margin-top: 1.1rem;
+}
+.evidencia {
+  border: 0.15rem solid var(--borde);
+  border-radius: 1rem;
+  background: #fff;
+  margin-top: 0.5rem;
+  overflow: hidden;
+}
+/* columnas: icono, texto, tipo, relevancia y flecha */
+.evidencia > button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 3rem 1fr 26rem 16rem 2.4rem;
+  gap: 2.8rem;
+  align-items: center;
+  padding: 0.55rem 2rem 0.55rem 3.2rem;
+}
+.evidencia > button:hover {
+  background: #fbfdef;
+}
+.evidencia .etiqueta {
+  justify-self: start;
+  padding: 0.35rem 1.4rem;
+  font-size: 1.65rem;
+  background: #effbb0;
+}
+.evidencia dl {
+  padding: 0.4rem 2rem 1.4rem 9rem;
+  font-size: 1.85rem;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 2.4rem;
+}
+.evidencia dt {
+  color: var(--gris-texto);
+}
+.evidencia dd {
+  margin: 0;
+}
+
+/* ---------- Cuando no hay causa clara: qué se ha comprobado y qué no ---------- */
+
+.comprobado {
+  margin: 1.6rem 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.6rem;
+}
+.lista-comprobado li {
+  display: flex;
+  gap: 1.5rem;
+  padding: 0.5rem 0;
+}
+.lista-comprobado small {
+  display: block;
+  color: var(--gris-texto);
+  font-size: 1.85rem;
+}

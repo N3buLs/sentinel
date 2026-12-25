@@ -1,0 +1,12 @@
+# Python: archivos temporales y entorno virtual
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Datos que genera SENTINEL: pueden llevar informes del equipo
+*.db
+*.log
+
+# Ajustes personales de Claude Code
+.claude/settings.local.json

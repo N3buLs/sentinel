@@ -1,0 +1,475 @@
+/* ============================================================
+   PANTALLA: INFORMES
+   ============================================================ */
+
+/* ---------- Filtros con el botón de nuevo informe ---------- */
+
+.filtros-informes {
+  gap: 1.5rem;
+}
+.filtros-informes .boton {
+  height: 4.9rem;
+  padding: 0 2.4rem;
+  font-size: 1.95rem;
+  border-radius: 1.2rem;
+  gap: 1.3rem;
+}
+.filtros-informes .boton:hover .icono {
+  transform: rotate(90deg);
+}
+.filtros-informes .boton .icono {
+  transition: transform 0.35s var(--suavidad);
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.filtros-informes .buscador input {
+  background: #f6f6f8;
+}
+
+/* ---------- Reparto: tabla a la izquierda e informe a la derecha ---------- */
+
+.informes-columnas {
+  display: grid;
+  gap: 1.2rem;
+  margin-top: 1.9rem;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 71fr) minmax(0, 60fr);
+}
+
+/* ---------- Tabla ---------- */
+
+.informes-tabla {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tabla-cabecera {
+  display: grid;
+  gap: 1.2rem;
+  align-items: center;
+  background: #f4f4f6;
+  border-radius: 1.5rem 1.5rem 0 0;
+  padding: 0 1.7rem;
+  height: 5.7rem;
+  font-size: 1.85rem;
+  letter-spacing: -0.045em;
+  grid-template-columns: 1.9rem minmax(23.4rem, 1fr) 8.8rem 13.6rem 15.5rem;
+}
+.tabla-cabecera b:nth-child(2) {
+  padding-left: 3.2rem;
+}
+.tabla-cabecera b:nth-child(3),
+.tabla-cabecera b:nth-child(4) {
+  text-align: center;
+}
+.tabla-cabecera button {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding-left: 0.6rem;
+  justify-self: start;
+}
+.tabla-cabecera button .icono {
+  width: 2rem;
+  height: 2rem;
+  stroke-width: 2.7;
+  transition: transform 0.35s var(--suavidad);
+}
+#filas-informes {
+  margin-top: 1.2rem;
+}
+.informes-tabla .pie-lista {
+  margin-top: auto;
+  padding: 1.8rem 1.3rem 1.8rem 2.7rem;
+  font-size: 1.65rem;
+}
+.informes-tabla .paginas button {
+  width: 3.85rem;
+  height: 3.85rem;
+  font-size: 1.75rem;
+}
+.informes-tabla .paginas {
+  gap: 0.7rem;
+}
+.informes-tabla .vacio {
+  margin: 1.5rem;
+}
+
+/* ---------- Una fila de la tabla ---------- */
+
+.informe-fila {
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+  padding: 0 0.7rem 0 1.7rem;
+  height: 8.5rem;
+  border: 0.15rem solid transparent;
+  border-bottom-color: #e9e9ee;
+  transition: background 0.25s;
+  animation: entrar 0.35s calc(var(--orden) * 25ms) var(--suavidad) backwards;
+}
+.sin-entrada .informe-fila {
+  animation: none;
+}
+.informe-fila:hover {
+  background: #fafcf0;
+}
+.informe-fila.activo {
+  background: linear-gradient(100deg, #f1fbc4, #f6fcda);
+  border-color: #cdeb55;
+  border-radius: 1rem;
+}
+/* columnas: icono, identificador, tipo, estado y fecha */
+.informe-boton {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: grid;
+  gap: 1.2rem;
+  align-items: center;
+  grid-template-columns: 3.6rem minmax(18.6rem, 1fr) 8.8rem 13.6rem 10.4rem;
+}
+.icono-informe {
+  width: 4.2rem;
+  height: 4.2rem;
+  stroke-width: 1.8;
+}
+.informe-boton .texto-doble b {
+  font-size: 1.8rem;
+  letter-spacing: -0.055em;
+}
+.informe-boton .texto-doble small {
+  font-size: 1.48rem;
+  letter-spacing: -0.065em;
+  margin-top: 0.2rem;
+  white-space: normal;
+  line-height: 1.15;
+}
+.informe-tipo {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  font-size: 1.5rem;
+  letter-spacing: -0.05em;
+}
+.informe-tipo .icono {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.informe-boton time {
+  font-size: 1.55rem;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+.informe-boton > * {
+  min-width: 0;
+}
+
+/* ---------- Estado: 0 completado, 1 con hallazgos, 2 no concluyente ---------- */
+
+.estado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  justify-self: center;
+  border-radius: 0.9rem;
+  padding: 0.45rem 0.9rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+.estado .icono {
+  width: 2rem;
+  height: 2rem;
+}
+.estado-0 {
+  background: #dcf7a0;
+}
+.estado-0 .icono {
+  color: #3f7a00;
+}
+.estado-1 {
+  background: #ffdc9a;
+}
+.estado-2 {
+  background: #e6e7ec;
+}
+
+/* ---------- Informe elegido: cabecera ---------- */
+
+.informe-detalle {
+  padding: 2rem 1.2rem;
+}
+.informe-detalle > * {
+  animation: aparecer 0.45s var(--suavidad) backwards;
+}
+.informe-detalle > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+.informe-detalle > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+.informe-detalle > :nth-child(4) {
+  animation-delay: 0.15s;
+}
+.informe-detalle > :nth-child(n + 5) {
+  animation-delay: 0.2s;
+}
+.detalle-cabecera {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  padding: 0 0.3rem 0 0.8rem;
+}
+.detalle-cabecera > div {
+  flex: 1;
+  min-width: 0;
+}
+.detalle-cabecera .icono-informe {
+  width: 7.2rem;
+  height: 7.2rem;
+  margin-left: -0.7rem;
+  stroke-width: 1.9;
+}
+.detalle-cabecera h2 {
+  font-size: 2.65rem;
+  letter-spacing: -0.06em;
+  line-height: 1.15;
+}
+.detalle-cabecera p {
+  font-size: 1.95rem;
+  letter-spacing: -0.05em;
+}
+.detalle-cabecera .detalle-fecha {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  font-size: 1.7rem;
+  margin-top: 0.7rem;
+  white-space: nowrap;
+}
+.detalle-fecha .icono {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+.detalle-fecha i {
+  width: 0.15rem;
+  height: 2rem;
+  background: #b9bbc4;
+  margin: 0 1rem;
+}
+.detalle-cabecera .estado {
+  padding: 0.7rem 1.3rem;
+  font-size: 1.6rem;
+}
+
+/* ---------- Pestañas: el fondo lima se desliza hasta la elegida ---------- */
+
+.pestanas {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #f4f4f6;
+  border-radius: 1rem 1rem 0 0;
+  margin-top: 2rem;
+}
+/* fondo lima; informes.js lo mueve con translateX */
+.pestanas u {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 25%;
+  height: 100%;
+  background: var(--lima);
+  border-radius: 1rem;
+  transition: transform 0.4s var(--suavidad);
+}
+.pestanas button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  height: 4.7rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+}
+.pestanas .icono {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+.contenido-pestana {
+  border: 0.15rem solid var(--borde);
+  border-top: 0;
+  border-radius: 0 0 1.2rem 1.2rem;
+  padding: 1.5rem 1.7rem;
+  min-height: 11.3rem;
+  font-size: 1.7rem;
+  letter-spacing: -0.045em;
+  line-height: 1.5;
+}
+.contenido-pestana > div {
+  animation: entrar 0.4s var(--suavidad);
+}
+.contenido-pestana .linea-evidencia:first-child {
+  margin-top: 0 !important;
+}
+.contenido-pestana dl,
+.acordeon dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 2.4rem;
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.4;
+}
+.contenido-pestana dd,
+.acordeon dd {
+  margin: 0;
+  font-weight: 800;
+}
+
+/* ---------- Gravedad, impacto y duración ---------- */
+
+.tres-datos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 0.15rem solid var(--borde);
+  border-radius: 1.2rem;
+  margin: 0.8rem 0 1.7rem;
+  padding: 1.1rem 0;
+}
+.tres-datos > div {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.7rem;
+  font-size: 1.7rem;
+  letter-spacing: -0.05em;
+}
+.tres-datos > div + div {
+  border-left: 0.15rem solid #dcdde4;
+}
+.tres-datos span {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+.tres-datos .icono {
+  width: 2.7rem;
+  height: 2.7rem;
+}
+.tres-datos .gravedad {
+  padding: 0.15rem 2.2rem;
+  border-radius: 1rem;
+  justify-self: center;
+}
+.tres-datos .gravedad .icono {
+  display: none;
+}
+
+/* ---------- Bloques que se abren ---------- */
+
+.acordeon {
+  background: #f4f4f6;
+  border-radius: 0.9rem;
+  margin-top: 0.7rem;
+}
+.acordeon > button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 2.2rem;
+  height: 4.1rem;
+  padding: 0 1.7rem;
+  font-size: 1.85rem;
+  letter-spacing: -0.05em;
+  border-radius: 0.9rem;
+}
+.acordeon > button:hover {
+  background: #ecede4;
+}
+.acordeon > button .icono {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.acordeon .flecha {
+  margin-left: auto;
+  transform: rotate(90deg);
+}
+.acordeon [aria-expanded='true'] .flecha {
+  transform: rotate(-90deg);
+}
+.acordeon-texto {
+  padding: 0.2rem 1.7rem 1.4rem;
+}
+.acordeon-texto .linea-evidencia {
+  background: #fff;
+}
+
+/* ---------- Botones para exportar ---------- */
+
+.exportar {
+  display: flex;
+  gap: 0.7rem;
+  margin-top: 2.4rem;
+  position: relative;
+  z-index: 3;
+}
+.exportar .boton {
+  flex: 1;
+  height: 4.7rem;
+  padding: 0 0.4rem;
+  font-size: 1.45rem;
+  gap: 0.6rem;
+  border-radius: 1rem;
+  border-width: 0.15rem;
+  letter-spacing: -0.07em;
+}
+.exportar .boton .icono {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.exportar > .boton {
+  font-weight: 600;
+}
+.boton-doble {
+  display: flex;
+  position: relative;
+  flex: 1.25;
+}
+.boton-doble .boton {
+  padding-right: 3rem;
+  justify-content: flex-start;
+  padding-left: 1.2rem;
+}
+.boton-doble .desplegable {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+}
+.boton-doble .desplegable-boton {
+  height: 100%;
+  border: 0;
+  background: none;
+  padding: 0 0.7rem;
+  box-shadow: none;
+}
+/* en el PDF, el desplegable se queda solo en la flecha */
+.boton-doble .desplegable-boton span {
+  display: none;
+}
+.boton-doble .desplegable-lista {
+  right: auto;
+  left: -13rem;
+}
+.boton-doble .elegido {
+  display: none;
+}
+.boton-doble .boton:hover {
+  transform: none;
+}

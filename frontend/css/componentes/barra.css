@@ -1,0 +1,427 @@
+/* ============================================================
+   BARRA NEGRA: la franja de debajo del título
+   ------------------------------------------------------------
+   Su aspecto depende de una clase: listo, analizando, terminado o
+   resumen. Las curvas y el radar se dibujan en js/animacion.
+   ============================================================ */
+
+/* ---------- Caja y lienzos ----------
+   El radar tiene un lienzo propio, que solo existe en las pantallas que lo usan. */
+
+/* sin transición: el radar mide la barra en cuanto cambia y necesita el tamaño final */
+#barra-negra {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(#000, #0b1000);
+  color: #fff;
+  border-radius: 1.8rem;
+  height: 0;
+  opacity: 0;
+  transition: none;
+}
+#barra-negra.activo {
+  opacity: 1;
+  height: 16.4rem;
+  margin-bottom: 2.8rem;
+  animation: aparecer 0.35s var(--suavidad);
+}
+#barra-negra.analizando {
+  height: 24rem;
+  margin-bottom: 2rem;
+}
+#barra-negra.terminado {
+  height: 14.4rem;
+  margin-bottom: 2rem;
+}
+#barra-negra canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#barra-negra.resumen {
+  height: var(--alto);
+  margin-bottom: 1.5rem;
+}
+/* el lienzo del radar solo ocupa la zona izquierda, así cuesta menos dibujarlo */
+#barra-negra #lienzo-radar {
+  width: 42rem;
+}
+#barra-negra.resumen #lienzo-radar,
+#barra-negra:not(.activo) #lienzo-radar {
+  display: none;
+}
+
+/* ---------- Contenido: deja libre a la izquierda el hueco del radar ---------- */
+
+.barra-contenido {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 36.9rem;
+}
+.analizando .barra-contenido {
+  padding-left: 34.2rem;
+}
+.terminado .barra-contenido {
+  padding-left: 24.3rem;
+}
+.barra-contenido::before {
+  content: '';
+  width: 0.15rem;
+  height: 72%;
+  background: #ffffffb0;
+  flex: none;
+  animation: crecer 0.7s var(--suavidad);
+}
+.barra-texto {
+  flex: 1;
+  min-width: 0;
+  padding: 0 2.4rem 0 5rem;
+}
+.analizando .barra-texto {
+  padding-left: 3.7rem;
+}
+.barra-texto > * {
+  animation: entrar 0.3s var(--suavidad) backwards;
+  white-space: nowrap;
+}
+.barra-texto h2 {
+  font-size: 3.4rem;
+}
+.barra-texto p {
+  font-size: 2.1rem;
+  letter-spacing: -0.045em;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.terminado .barra-texto h2 {
+  font-size: 2.9rem;
+  margin: 0.6rem 0 0.2rem;
+}
+.terminado .barra-texto p {
+  margin: 0;
+}
+.analizando .barra-texto p {
+  letter-spacing: -0.06em;
+}
+
+/* ---------- Escáner listo (Diagnóstico) ---------- */
+
+.preparado {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 1.8rem;
+  font-size: 2.15rem;
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
+}
+.destacado {
+  color: var(--lima);
+  -webkit-background-clip: text;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  animation: pulso 2.6s ease-in-out infinite;
+}
+.que-se-revisa {
+  border-left: 0.15rem solid #ffffff70;
+  padding-left: 1.5rem;
+  text-transform: none;
+  color: #fff;
+  overflow: hidden;
+}
+.que-se-revisa span {
+  display: block;
+  animation: entrar 0.4s var(--suavidad);
+}
+
+/* ---------- Píldora con el estado ---------- */
+
+.pildora {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.4rem;
+  border: 0.2rem solid #c9f01a;
+  border-radius: 9rem;
+  padding: 0.5rem 2.1rem 0.5rem 1.7rem;
+  font-size: 2.2rem;
+  line-height: 1.3;
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: #edff7a;
+  background: #d2fb0414;
+}
+.pildora .luz::before,
+.pildora .luz::after {
+  border-width: 0.15rem;
+}
+
+/* ---------- Barra de progreso ---------- */
+
+/* contain: al llenarse no obliga a recalcular el resto de la página */
+.progreso {
+  contain: strict;
+  height: 2.3rem;
+  border-radius: 2rem;
+  background: #6a6b66;
+  overflow: hidden;
+  flex: 1;
+}
+.progreso i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 2rem;
+  transition: width 0.3s linear;
+  box-shadow: 0 0 1.6rem #d2fb0488;
+  position: relative;
+  overflow: hidden;
+  background: var(--lima);
+}
+.progreso-fila {
+  display: flex;
+  align-items: center;
+  gap: 2.3rem;
+  margin: 1.2rem 0 1.7rem;
+}
+.progreso-fila b {
+  font-size: 3rem;
+  width: 6rem;
+  font-variant-numeric: tabular-nums;
+}
+.progreso i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, #fff 50%, transparent 70%);
+  transform: translateX(-110%);
+  animation: destello 2.4s infinite;
+}
+
+/* ---------- Datos: tiempo, fases y evidencias ---------- */
+
+.datos-barra {
+  display: flex;
+  align-items: center;
+}
+.datos-barra > div {
+  display: flex;
+  gap: 1.4rem;
+  align-items: center;
+  font-size: 1.75rem;
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.datos-barra > div + div {
+  border-left: 0.15rem solid #ffffff90;
+  padding-left: 2.1rem;
+  margin-left: 2.1rem;
+}
+.datos-barra b {
+  display: block;
+  letter-spacing: -0.03em;
+  font-size: 2.5rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.datos-barra .icono {
+  color: var(--lima);
+  width: 3.6rem;
+  height: 3.6rem;
+}
+.analizando .datos-barra > div + div {
+  padding-left: 1.7rem;
+  margin-left: 1.7rem;
+}
+
+/* ---------- Zona de la derecha ---------- */
+
+#barra-lateral {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  margin-right: 2.2rem;
+}
+#barra-lateral::before {
+  content: '';
+  width: 0.15rem;
+  height: 72%;
+  background: #ffffffb0;
+  margin-right: 3.2rem;
+  animation: crecer 0.7s var(--suavidad);
+}
+
+/* ---------- Panel de agentes activos, con un círculo que se rellena por cada uno ---------- */
+
+.panel-agentes {
+  position: relative;
+  width: 29.8rem;
+  height: 17.2rem;
+  border: 0.2rem solid #c9f01a;
+  border-radius: 1.7rem;
+  padding: 1.7rem 2rem;
+  display: flex;
+  overflow: hidden;
+  background: #d2fb040a;
+  box-shadow: inset 0 0 3rem #d2fb0418;
+  gap: 1.6rem;
+}
+.panel-agentes .icono {
+  width: 6.4rem;
+  height: 6.4rem;
+  color: var(--lima);
+  margin: 1rem 0 0 1rem;
+  margin-left: 0.3rem;
+}
+.panel-agentes span {
+  text-align: center;
+  white-space: nowrap;
+  font-size: 1.75rem;
+  letter-spacing: -0.05em;
+}
+.panel-agentes b {
+  display: block;
+  font-size: 4.2rem;
+  color: var(--lima);
+  line-height: 1.15;
+}
+.circulos {
+  position: absolute;
+  inset: auto 0 1.3rem;
+  display: flex;
+  justify-content: center;
+  gap: 1.6rem;
+}
+.circulo {
+  position: relative;
+  width: 5rem;
+  height: 5rem;
+  display: grid;
+  place-items: center;
+  color: #8b9a4a;
+  transition: color 0.3s;
+}
+.panel-agentes .circulo {
+  font-size: inherit;
+}
+.circulo > svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #d2fb0433;
+  stroke-width: 3;
+  transform: rotate(-90deg);
+}
+/* el trazo mide 100: al bajar dashoffset de 100 a 0, el círculo se completa */
+.circulo .circulo-avance {
+  stroke: var(--lima);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 0.2s linear;
+}
+.panel-agentes > .icono {
+  margin-top: 0;
+}
+.panel-agentes > span {
+  margin-top: -0.4rem;
+}
+.panel-agentes .circulo .icono {
+  grid-area: 1/1;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0;
+  color: inherit;
+  transition:
+    opacity 0.3s,
+    transform 0.4s var(--suavidad);
+}
+.circulo.trabajando,
+.circulo.completo {
+  color: var(--lima);
+}
+.panel-agentes .circulo .circulo-visto {
+  opacity: 0;
+  transform: scale(0.3);
+  stroke-width: 3;
+}
+.panel-agentes .circulo.completo .icono {
+  opacity: 0;
+  transform: scale(0.3);
+}
+.panel-agentes .circulo.completo .circulo-visto {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Cifras de Historial, Informes y Configuración ---------- */
+
+.resumen .barra-contenido {
+  padding: 0 !important;
+}
+.resumen .barra-contenido::before {
+  display: none;
+}
+.resumen .barra-texto {
+  padding: 0;
+}
+.cifras {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 29fr 31fr 34fr 37fr;
+}
+.cifras > div {
+  display: flex;
+  align-items: center;
+  gap: 2.2rem;
+  padding-left: 4rem;
+  position: relative;
+  animation: entrar 0.35s calc(var(--orden) * 25ms) var(--suavidad) backwards;
+}
+.cifras > div + div::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10%;
+  height: 80%;
+  width: 0.15rem;
+  background: #ffffff80;
+  animation: crecer 0.7s var(--suavidad);
+}
+.cifras .icono {
+  width: 4.8rem;
+  height: 4.8rem;
+  color: var(--lima);
+  stroke-width: 1.7;
+  animation: latido 3.6s calc(var(--orden) * 0.5s) ease-in-out infinite;
+}
+.cifras span {
+  font-size: 1.7rem;
+  letter-spacing: -0.045em;
+}
+.cifras b {
+  display: block;
+  font-size: 2.7rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.punto {
+  display: inline-block;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: #8fd400;
+  margin-right: 0.7rem;
+  animation: pulso 1.8s infinite;
+}
+.punto.gris {
+  background: #9a9ca6;
+  animation: none;
+}

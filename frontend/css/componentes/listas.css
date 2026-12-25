@@ -1,0 +1,191 @@
+/* ============================================================
+   LISTAS: piezas que comparten Historial e Informes
+   ============================================================ */
+
+/* ---------- Fila de filtros ---------- */
+
+.filtros {
+  display: flex;
+  gap: 1.3rem;
+  position: relative;
+  z-index: 4;
+}
+.limpiar {
+  height: 4.9rem;
+  padding: 0 1.5rem;
+  font-size: 1.6rem;
+  gap: 0.9rem;
+  border-radius: 1.2rem;
+  border-width: 0.15rem;
+  letter-spacing: -0.05em;
+}
+.limpiar .icono {
+  width: 2rem;
+  height: 2rem;
+  stroke-width: 2.6;
+  transition: transform 0.4s var(--suavidad);
+}
+.limpiar:hover .icono {
+  transform: rotate(90deg);
+}
+
+/* ---------- Buscador ---------- */
+
+.buscador {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: block;
+}
+.buscador .icono {
+  position: absolute;
+  left: 1.5rem;
+  top: calc(50% - 1.3rem);
+  width: 2.6rem;
+  height: 2.6rem;
+  pointer-events: none;
+  transition: transform 0.3s var(--suavidad);
+}
+.buscador:focus-within .icono {
+  transform: scale(1.15) rotate(-8deg);
+}
+.buscador input {
+  height: 4.9rem;
+  padding: 0 1.4rem 0 5.2rem;
+  font-size: 1.7rem;
+  border-radius: 1.2rem;
+  background: #fff;
+}
+
+/* ---------- Texto de dos líneas: título y resumen ---------- */
+
+.texto-doble {
+  min-width: 0;
+}
+.texto-doble b,
+.texto-doble small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.texto-doble b {
+  font-size: 2.05rem;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+.texto-doble small {
+  font-size: 1.6rem;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+}
+
+/* ---------- Etiqueta de gravedad, de 0 (baja) a 3 (crítica) ---------- */
+
+.gravedad {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  justify-self: start;
+  border-radius: 9rem;
+  padding: 0.55rem 1.6rem;
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.gravedad .icono {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.gravedad-0 {
+  background: #d6f598;
+}
+.gravedad-1 {
+  background: #fceb6b;
+}
+.gravedad-2 {
+  background: #ffcb78;
+}
+.gravedad-3 {
+  background: #ffae94;
+}
+.gravedad-2 .icono,
+.gravedad-3 .icono {
+  animation: avisar 2.6s ease-in-out infinite;
+}
+
+/* ---------- Línea de evidencia ---------- */
+
+.linea-evidencia {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  background: #f6f6f8;
+  border: 0.12rem solid #e0e1e7;
+  border-radius: 0.9rem;
+  padding: 0.45rem 1.7rem;
+  margin-top: 0.6rem !important;
+  font-size: 1.6rem;
+  letter-spacing: -0.045em;
+}
+.linea-evidencia .icono {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+/* ---------- Pie con las páginas ---------- */
+
+.pie-lista {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.9rem;
+  font-size: 1.85rem;
+  letter-spacing: -0.04em;
+}
+.paginas {
+  display: flex;
+  gap: 0.9rem;
+}
+.paginas > span {
+  display: flex;
+  border: 0.15rem solid var(--borde);
+  border-radius: 1rem;
+  background: #fff;
+}
+.paginas button {
+  width: 4.7rem;
+  height: 4.7rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.9rem;
+  border-radius: 1rem;
+  transition: background 0.2s;
+}
+.paginas > button {
+  border: 0.15rem solid var(--borde);
+  background: #fff;
+  box-shadow: none !important;
+}
+.paginas button + button:not([aria-current]) {
+  box-shadow: -0.15rem 0 0 -0.01rem #ececf0;
+}
+.paginas button:hover:not(:disabled):not([aria-current]) {
+  background: var(--lima-fondo);
+}
+.paginas [aria-current] {
+  background: var(--lima);
+  font-weight: 800;
+  animation: saltar 0.4s var(--suavidad);
+}
+.paginas button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.paginas .icono {
+  width: 2.2rem;
+  height: 2.2rem;
+  stroke-width: 2.6;
+}

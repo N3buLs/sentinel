@@ -1,0 +1,125 @@
+/* ============================================================
+   BASE: letra, colores y normas comunes a toda la aplicación
+   ============================================================ */
+
+/* ---------- Letra ----------
+   JetBrains Mono, con licencia libre (assets/fuentes/OFL.txt).
+   size-adjust la estrecha un poco para que quepan los textos. */
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 100 800;
+  size-adjust: 92%;
+  src: url('../assets/fuentes/jetbrains-mono-latin.woff2') format('woff2');
+}
+
+/* ---------- Colores y valores que se repiten ----------
+   Se usan con var(--nombre). Cambiando uno aquí, cambia en toda la aplicación. */
+
+:root {
+  --lima: #d2fb04;
+  --lima-oscuro: #b4e600;
+  --lima-fondo: #f7fddc;
+  --lima-borde: #c6ee1e;
+  --oliva: #4c5c00;
+  --tinta: #070803;
+  --gris-texto: #3a3c45;
+  --borde: #dcdde6;
+  --gris-suave: #f5f5f7;
+  --suavidad: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --letra: 'JetBrains Mono', Consolas, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
+}
+
+/* ---------- Tamaño general ----------
+   Todo se mide en rem. 1rem se adapta al ancho y al alto de la ventana,
+   entre 7,6 y 13 píxeles, y así la pantalla entera crece o encoge a la vez. */
+
+html {
+  height: 100%;
+}
+html {
+  font-size: clamp(7.6px, min(calc(100vw / 167.2), calc(100vh / 112)), 13px);
+}
+
+/* ---------- Punto de partida: quita los estilos que pone el navegador ---------- */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  font: 2rem/1.35 var(--letra);
+  letter-spacing: -0.02em;
+  color: var(--tinta);
+  background: #fff;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+
+/* ---------- Accesibilidad: borde visible al moverse con el teclado ---------- */
+
+:focus-visible {
+  outline: 3px solid #7c9600;
+  outline-offset: 2px;
+}
+
+/* ---------- Lo que lleva «hidden» en el HTML no se ve nunca ---------- */
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Textos ---------- */
+
+b,
+h1,
+h2,
+.negrita {
+  font-weight: 800;
+}
+h1 {
+  font-size: 4.5rem;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+h2 {
+  font-size: 3rem;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.suave {
+  color: var(--gris-texto);
+}
+.mayusculas {
+  text-transform: uppercase;
+}
+
+/* ---------- Iconos: se dibujan con líneas del mismo color que el texto ---------- */
+
+.icono {
+  width: 2.8rem;
+  height: 2.8rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

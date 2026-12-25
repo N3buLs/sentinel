@@ -1,0 +1,164 @@
+/* ============================================================
+   PANTALLA: INICIO
+   ============================================================ */
+
+/* ---------- Datos del equipo ---------- */
+
+.datos-equipo {
+  display: flex;
+  background: #f4f4f6e8;
+  padding: 1.5rem 0;
+}
+.datos-equipo div {
+  flex: 1;
+  padding: 0.3rem 3.3rem;
+}
+.datos-equipo div + div {
+  border-left: 0.15rem solid #bfc1c8;
+}
+.datos-equipo dt {
+  color: var(--gris-texto);
+  text-transform: uppercase;
+  font-size: 1.9rem;
+}
+.datos-equipo dd {
+  margin: 0.3rem 0 0;
+  font-weight: 800;
+  font-size: 2.35rem;
+  letter-spacing: -0.025em;
+}
+
+/* ---------- Medidores de CPU, RAM y disco ---------- */
+
+.medidores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.4rem;
+  margin: 2.5rem 0 3.4rem;
+}
+.medidores .tarjeta {
+  padding: 2rem 3.2rem 2.5rem;
+  display: grid;
+  grid-template-columns: 8.3rem 1fr;
+  transition:
+    border-color 0.25s,
+    transform 0.3s var(--suavidad);
+}
+.medidores .tarjeta:hover {
+  border-color: var(--lima-borde);
+  transform: translateY(-0.3rem);
+}
+.medidores .icono {
+  width: 4.6rem;
+  height: 4.6rem;
+  margin-top: 0.4rem;
+  grid-row: span 2;
+}
+.medidores span {
+  font-size: 2.2rem;
+}
+.medidores b {
+  font-size: 4.2rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Diez segmentos que se encienden de izquierda a derecha ---------- */
+
+.segmentos {
+  display: flex;
+  gap: 0.4rem;
+  grid-column: 1/-1;
+  margin-top: 1.9rem;
+}
+.segmentos i {
+  flex: 1;
+  height: 2rem;
+  border-radius: 0.4rem;
+  background: #e4e4e8;
+  position: relative;
+  overflow: hidden;
+}
+.segmentos i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--lima);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s var(--suavidad);
+  transition-delay: calc(var(--orden) * 55ms);
+}
+.segmentos i.completo::after {
+  transform: none;
+}
+.segmentos i.ultimo::after {
+  animation: atenuar 1.3s ease-in-out infinite alternate;
+}
+
+/* ---------- ¿Qué ocurre con tu equipo? ---------- */
+
+.pregunta {
+  padding-bottom: 4rem;
+  border-bottom: 0.2rem solid #c4c5cb;
+  margin-bottom: 2.6rem;
+}
+.pregunta h2 {
+  font-size: 3.4rem;
+}
+.pregunta p {
+  font-size: 2.2rem;
+  margin-top: 0.5rem;
+}
+.pregunta form {
+  display: flex;
+  gap: 2.6rem;
+  margin-top: 1.9rem;
+}
+.pregunta form .boton {
+  flex: none;
+  width: auto;
+  padding-inline: 2.4rem;
+  height: auto;
+}
+
+/* ---------- Último diagnóstico ---------- */
+
+.tarjeta-ultimo {
+  display: flex;
+  align-items: center;
+  background: #f4f4f6e8;
+  margin-top: 1.2rem;
+  padding: 1.7rem 2.5rem 1.7rem 0;
+}
+.tarjeta-ultimo > .icono {
+  width: 6.4rem;
+  height: 6.4rem;
+  margin: 0 6.4rem;
+  stroke-width: 1.8;
+}
+.tarjeta-ultimo div {
+  flex: 1;
+  border-left: 0.15rem solid #bfc1c8;
+  padding-left: 3.8rem;
+}
+.tarjeta-ultimo p {
+  margin: 0.5rem 0;
+}
+.tarjeta-ultimo b {
+  font-size: 2.7rem;
+  letter-spacing: -0.025em;
+}
+.conclusion {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+/* --color depende de lo segura que sea la causa */
+.conclusion::before {
+  content: '';
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color, var(--lima));
+}

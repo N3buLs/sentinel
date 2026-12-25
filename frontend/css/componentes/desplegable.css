@@ -1,0 +1,141 @@
+/* ============================================================
+   DESPLEGABLES: filtros, ajustes y menús de tres puntos
+   ============================================================ */
+
+/* ---------- Botón ---------- */
+
+.desplegable {
+  position: relative;
+}
+.desplegable.abierto {
+  z-index: 6;
+}
+.desplegable-boton {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  height: 4.9rem;
+  padding: 0 1.3rem;
+  border: 0.15rem solid var(--borde);
+  border-radius: 1.2rem;
+  background: #fff;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.desplegable-boton span {
+  flex: 1;
+}
+.desplegable-boton .icono {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+.desplegable-boton .desplegable-flecha {
+  width: 1.9rem;
+  height: 1.9rem;
+  stroke-width: 2.6;
+  transition: transform 0.3s var(--suavidad);
+}
+.desplegable-boton:hover,
+.abierto .desplegable-boton {
+  border-color: #a9cc00;
+  box-shadow: 0 0 0 0.3rem #d2fb0440;
+}
+.desplegable-boton:disabled {
+  opacity: 0.45;
+  box-shadow: none;
+  border-color: var(--borde);
+  cursor: default;
+}
+.abierto .desplegable-flecha {
+  transform: rotate(180deg);
+}
+
+/* ---------- Lista de opciones ---------- */
+
+.desplegable-lista {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.6rem);
+  min-width: 100%;
+  background: #fff;
+  border: 0.15rem solid var(--borde);
+  border-radius: 1.2rem;
+  padding: 0.6rem;
+  box-shadow: 0 1.6rem 3.6rem -1.2rem #0006;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-0.8rem) scale(0.97);
+  transform-origin: top;
+  transition: 0.2s var(--suavidad);
+}
+.abierto .desplegable-lista {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+/* cuando no cabe por debajo del botón */
+.hacia-arriba .desplegable-lista {
+  top: auto;
+  bottom: calc(100% + 0.6rem);
+  transform-origin: bottom;
+}
+.desplegable-lista button {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  width: 100%;
+  padding: 0.85rem 1.1rem;
+  border-radius: 0.8rem;
+  font-size: 1.7rem;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.desplegable-lista button span {
+  flex: 1;
+}
+.desplegable-lista .icono {
+  width: 2rem;
+  height: 2rem;
+}
+.desplegable-lista button:hover,
+.desplegable-lista button:focus-visible {
+  background: var(--lima-fondo);
+}
+.desplegable-lista button:disabled {
+  color: #85878f;
+  background: none;
+  cursor: default;
+}
+.desplegable-lista .elegido {
+  stroke-width: 3;
+  opacity: 0;
+}
+.desplegable-lista [aria-pressed='true'] {
+  font-weight: 800;
+}
+.desplegable-lista [aria-pressed='true'] .elegido {
+  opacity: 1;
+}
+
+/* ---------- Menú de tres puntos ---------- */
+
+.menu-puntos .desplegable-boton {
+  border: 0;
+  background: none;
+  width: 4rem;
+  padding: 0;
+  justify-content: center;
+  height: 4rem;
+  border-radius: 0.9rem;
+  box-shadow: none;
+}
+.menu-puntos .desplegable-boton:hover,
+.menu-puntos.abierto .desplegable-boton {
+  background: #0000000f;
+}

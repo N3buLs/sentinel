@@ -1,0 +1,165 @@
+/* ============================================================
+   PANTALLA: DIAGNÓSTICO
+   ============================================================ */
+
+/* ---------- Dos columnas con una línea en medio ---------- */
+
+.dos-columnas {
+  display: grid;
+  grid-template-columns: 47.6rem 1fr;
+  gap: 5.7rem;
+  position: relative;
+}
+.dos-columnas::before {
+  content: '';
+  position: absolute;
+  left: 50.6rem;
+  top: 0;
+  bottom: 0;
+  width: 0.15rem;
+  background: #d3d4dc;
+}
+.dos-columnas .suave,
+.investigacion .suave {
+  font-size: 2rem;
+  margin-top: 0.3rem;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+/* ---------- Tipos de problema ---------- */
+
+.opcion {
+  position: relative;
+  width: 100%;
+  height: 7.5rem;
+  display: flex;
+  align-items: center;
+  gap: 3.4rem;
+  border: 0.18rem solid var(--borde);
+  border-radius: 1.4rem;
+  padding: 0 1.7rem 0 3.4rem;
+  margin-top: 0.9rem;
+  background: #fff;
+  transition:
+    background 0.25s,
+    border-color 0.25s,
+    transform 0.25s var(--suavidad),
+    box-shadow 0.25s;
+}
+#opciones {
+  margin-top: 1.9rem;
+}
+#opciones .opcion {
+  animation: entrar 0.3s calc(var(--orden) * 25ms) var(--suavidad) backwards;
+}
+.opcion:hover:not(:disabled) {
+  border-color: var(--lima-borde);
+  transform: translateX(0.5rem);
+}
+.opcion > .icono {
+  width: 4.7rem;
+  height: 4.7rem;
+}
+.opcion > span:not(.marca) {
+  min-width: 0;
+}
+.opcion b,
+.opcion small {
+  display: block;
+}
+.opcion b {
+  font-size: 2.2rem;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.opcion small {
+  font-size: 1.85rem;
+  color: #22242a;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.opcion[aria-checked='true'] {
+  background: linear-gradient(100deg, var(--lima-fondo), #f2fbc4);
+  border-color: var(--lima-borde);
+  box-shadow: 0 0.6rem 2rem -1.2rem #a5c800;
+}
+.opcion[aria-checked='true'] > .icono {
+  animation: saltar 0.5s var(--suavidad);
+}
+.opcion > .marca {
+  position: absolute;
+  right: 1.7rem;
+  top: calc(50% - 1.6rem);
+}
+.opcion:disabled {
+  cursor: default;
+  background: var(--gris-suave);
+}
+
+/* ---------- Componentes que se van a revisar ---------- */
+
+.componentes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.7rem;
+  margin: 2.4rem 0 3.8rem;
+}
+.componente {
+  position: relative;
+  height: 10.6rem;
+  border: 0.18rem solid var(--lima-borde);
+  background: var(--lima-fondo);
+  border-radius: 1.4rem;
+  padding: 1.5rem 1.5rem 1.2rem 2.4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 2.2rem;
+  overflow: hidden;
+  animation: aparecer 0.3s calc(var(--orden) * 30ms) var(--suavidad) backwards;
+}
+.componente::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 35%, #fff 50%, transparent 65%);
+  transform: translateX(-110%);
+  animation: pasar 0.7s 0.15s var(--suavidad) 1;
+}
+.componente .icono {
+  width: 4rem;
+  height: 4rem;
+}
+.componente .marca {
+  position: absolute;
+  right: 1.4rem;
+  top: 1.4rem;
+  animation: marcar 0.5s calc(0.1s + var(--orden) * 50ms) cubic-bezier(0.3, 1.7, 0.5, 1) forwards;
+}
+.componente .marca .icono {
+  width: 2rem;
+  height: 2rem;
+}
+
+/* ---------- Cuadro para describir el problema ---------- */
+
+.cuadro-texto {
+  position: relative;
+  margin-top: 1.5rem;
+}
+.cuadro-texto small {
+  position: absolute;
+  right: 1.7rem;
+  bottom: 1rem;
+  font-size: 2rem;
+}
+.cuadro-texto textarea {
+  height: 12rem;
+  padding: 1rem 2rem;
+}

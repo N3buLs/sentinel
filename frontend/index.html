@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SENTINEL</title>
+
+  <!-- ESTILOS. El orden importa: si dos chocan, manda el último -->
+  <!-- 1. Normas generales -->
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/animaciones.css">
+  <link rel="stylesheet" href="css/estructura.css">
+  <!-- 2. Piezas que se repiten -->
+  <link rel="stylesheet" href="css/componentes/basicos.css">
+  <link rel="stylesheet" href="css/componentes/barra.css">
+  <link rel="stylesheet" href="css/componentes/desplegable.css">
+  <link rel="stylesheet" href="css/componentes/listas.css">
+  <!-- 3. Una hoja por pantalla -->
+  <link rel="stylesheet" href="css/pantallas/inicio.css">
+  <link rel="stylesheet" href="css/pantallas/diagnostico.css">
+  <link rel="stylesheet" href="css/pantallas/analisis.css">
+  <link rel="stylesheet" href="css/pantallas/resultado.css">
+  <link rel="stylesheet" href="css/pantallas/historial.css">
+  <link rel="stylesheet" href="css/pantallas/informes.css">
+  <link rel="stylesheet" href="css/pantallas/configuracion.css">
+  <!-- 4. Cambios para ventanas pequeñas -->
+  <link rel="stylesheet" href="css/adaptable.css">
+  <link rel="stylesheet" href="css/altura.css">
+</head>
+<body>
+
+  <!-- MENÚ LATERAL. El logotipo lo dibuja logo.js y los botones, navegacion.js -->
+  <aside>
+    <canvas id="lienzo-menu" aria-hidden="true"></canvas>
+    <div class="logo"><span>SENTINEL</span></div>
+    <nav aria-label="Principal"><div id="marca-menu"></div></nav>
+    <div class="equipo">Windows 11 Pro<span>Equipo local</span></div>
+  </aside>
+
+  <main>
+    <!-- Fondo blanco con curvas en movimiento -->
+    <canvas id="lienzo-fondo" aria-hidden="true"></canvas>
+
+    <div id="zona-scroll"><div class="pagina">
+
+      <!-- CABECERA: título de la pantalla y botones de la ventana -->
+      <header>
+        <span id="icono-cabecera" hidden><svg class="icono" aria-hidden="true"><use href="#icono-historial"/></svg></span>
+        <div>
+          <h1 id="titulo" tabindex="-1"></h1>
+          <p class="suave" id="subtitulo"></p>
+        </div>
+        <div class="ventana">
+          <span class="sello-simulado">Prototipo · Datos simulados</span>
+          <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 11h18"/></svg>
+          <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="2" width="18" height="18" rx="2"/></svg>
+          <svg viewBox="0 0 22 22" aria-hidden="true"><path d="m2 2 18 18M20 2 2 20"/></svg>
+        </div>
+      </header>
+
+      <!-- BARRA NEGRA: cada pantalla la rellena con mostrarBarra() -->
+      <div id="barra-negra">
+        <canvas id="lienzo-barra" aria-hidden="true"></canvas>
+        <canvas id="lienzo-radar" aria-hidden="true"></canvas>
+        <div class="barra-contenido">
+          <div class="barra-texto" id="barra-texto"></div>
+          <div id="barra-lateral" hidden></div>
+        </div>
+      </div>
+
+      <!-- PANTALLAS. Solo se ve una cada vez. Aquí están vacías: el contenido
+           de cada una lo crea su archivo de js/pantallas -->
+      <section class="pantalla" id="inicio"></section>
+      <section class="pantalla" id="diagnostico"></section>
+      <section class="pantalla" id="analisis"></section>
+      <section class="pantalla" id="resultado"></section>
+      <section class="pantalla" id="historial"></section>
+      <section class="pantalla" id="informes"></section>
+      <section class="pantalla" id="config"></section>
+
+    </div></div>
+  </main>
+
+  <!-- Aviso que aparece abajo y se va solo -->
+  <div id="aviso" role="status"></div>
+
+  <!-- PROGRAMA. Cada archivo puede usar lo que hay en los anteriores -->
+  <!-- 1. Base y dibujos fijos -->
+  <script src="js/utilidades.js"></script>
+  <script src="js/graficos/iconos.js"></script>
+  <script src="js/graficos/logo.js"></script>
+  <!-- 2. Datos (simulados por ahora) -->
+  <script src="js/datos/textos.js"></script>
+  <script src="js/datos/casos.js"></script>
+  <script src="js/datos/investigaciones.js"></script>
+  <script src="js/memoria.js"></script>
+  <!-- 3. Fondos, radar y gráficas -->
+  <script src="js/animacion/curvas.js"></script>
+  <script src="js/animacion/radar.js"></script>
+  <script src="js/animacion/motor.js"></script>
+  <script src="js/animacion/hilos.js"></script>
+  <script src="js/animacion/graficas.js"></script>
+  <!-- 4. Piezas que se repiten -->
+  <script src="js/componentes/aviso.js"></script>
+  <script src="js/componentes/plegable.js"></script>
+  <script src="js/componentes/barra.js"></script>
+  <script src="js/componentes/desplegable.js"></script>
+  <script src="js/componentes/listas.js"></script>
+  <!-- 5. Exportar informes -->
+  <script src="js/exportar/pdf.js"></script>
+  <script src="js/exportar/zip.js"></script>
+  <script src="js/exportar/exportar.js"></script>
+  <!-- 6. Un archivo por pantalla -->
+  <script src="js/pantallas/inicio.js"></script>
+  <script src="js/pantallas/diagnostico.js"></script>
+  <script src="js/pantallas/analisis.js"></script>
+  <script src="js/pantallas/resultado.js"></script>
+  <script src="js/pantallas/historial.js"></script>
+  <script src="js/pantallas/informes.js"></script>
+  <script src="js/pantallas/configuracion.js"></script>
+  <!-- 7. Cambio de pantalla y puesta en marcha -->
+  <script src="js/navegacion.js"></script>
+  <script src="js/arranque.js"></script>
+</body>
+</html>

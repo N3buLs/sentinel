@@ -1,0 +1,274 @@
+/* ============================================================
+   PANTALLA: CONFIGURACIÓN
+   ============================================================ */
+
+/* ---------- Tarjetas en dos columnas ---------- */
+
+.ajustes {
+  display: grid;
+  grid-template-columns: 1fr 1.07fr;
+  gap: 1.4rem;
+}
+.ajustes-tarjeta {
+  padding: 1rem 2rem 0.4rem 1.7rem;
+  border-radius: 1.7rem;
+  background: #fdfdfe;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.3s;
+  animation: aparecer 0.35s calc(var(--orden) * 25ms) var(--suavidad) backwards;
+}
+.ajustes-tarjeta:hover {
+  border-color: #cdeb55;
+  box-shadow: 0 1.2rem 2.6rem -2rem #6f8a00;
+}
+/* la tarjeta con un desplegable abierto pasa por delante de las demás */
+.ajustes-tarjeta:has(.abierto) {
+  z-index: 5;
+  position: relative;
+}
+
+/* ---------- Título de cada tarjeta ---------- */
+
+.ajustes-titulo {
+  display: flex;
+  align-items: center;
+  gap: 2.2rem;
+  padding-bottom: 0.9rem;
+}
+.ajustes-titulo > span {
+  width: 5.9rem;
+  height: 5.4rem;
+  border-radius: 1.1rem;
+  background: linear-gradient(150deg, #f3fcc8, #e1f67e);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.ajustes-titulo .icono {
+  width: 4rem;
+  height: 4rem;
+  transition: transform 0.5s var(--suavidad);
+}
+.ajustes-tarjeta:hover .ajustes-titulo .icono {
+  transform: scale(1.12) rotate(-6deg);
+}
+.ajustes-titulo h2 {
+  font-size: 2.5rem;
+  letter-spacing: -0.055em;
+  line-height: 1.15;
+}
+.ajustes-titulo p {
+  font-size: 1.6rem;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.gira .icono {
+  animation: girar 14s linear infinite;
+}
+
+/* ---------- Una fila: icono, nombre y control ---------- */
+
+.ajuste {
+  display: flex;
+  align-items: center;
+  gap: 2.9rem;
+  min-height: 4.95rem;
+  border-top: 0.15rem solid #e8e8ed;
+  padding-left: 1.2rem;
+}
+.ajuste > .icono {
+  width: 3rem;
+  height: 3rem;
+  stroke-width: 1.8;
+}
+.ajuste > b {
+  flex: 1;
+  font-size: 1.8rem;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.ajuste .desplegable {
+  width: 23.2rem;
+}
+.ajuste .desplegable-boton {
+  height: 3.7rem;
+  font-weight: 400;
+  font-size: 1.7rem;
+  border-radius: 0.9rem;
+  letter-spacing: -0.045em;
+}
+.ajuste .desplegable-flecha {
+  stroke-width: 2.8;
+}
+.ajuste .desplegable-lista {
+  left: 0;
+  right: auto;
+}
+.ajustes-tarjeta:nth-child(even) .ajuste .desplegable {
+  width: 27rem;
+}
+
+/* ---------- Interruptor de sí o no ---------- */
+
+.interruptor {
+  width: 6.2rem;
+  height: 3.3rem;
+  border-radius: 9rem;
+  background: #c4c6cf;
+  position: relative;
+  transition: background 0.3s;
+  flex: none;
+}
+.interruptor i {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.3rem;
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0.2rem 0.5rem #0004;
+  transition:
+    transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1),
+    width 0.2s;
+}
+.interruptor:active i {
+  width: 3.2rem;
+}
+.interruptor[aria-checked='true'] {
+  background: linear-gradient(90deg, #a3d600, #b7ea0a);
+}
+.interruptor[aria-checked='true'] i {
+  transform: translateX(2.9rem);
+}
+
+/* ---------- Estado de Ollama, carpetas, espacio y valores fijos ---------- */
+
+#estado-conexion {
+  width: 27rem;
+}
+#estado-conexion .estado {
+  padding: 0.6rem 1.3rem;
+  font-size: 1.7rem;
+  animation: entrar 0.4s var(--suavidad);
+}
+.ruta {
+  display: flex;
+  align-items: center;
+  width: 33.5rem;
+  height: 3.7rem;
+  border: 0.15rem solid var(--borde);
+  border-radius: 0.9rem;
+  background: #fff;
+  padding: 0 0.4rem 0 1.3rem;
+  font-size: 1.65rem;
+  letter-spacing: -0.045em;
+}
+.ruta span {
+  flex: 1;
+}
+.ruta button {
+  width: 3.4rem;
+  height: 2.9rem;
+  border-radius: 0.7rem;
+  background: var(--lima);
+  display: grid;
+  place-items: center;
+  transition: transform 0.2s;
+}
+.ruta button:hover {
+  transform: scale(1.1);
+}
+.ruta .icono {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.espacio {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  width: 33.5rem;
+  font-size: 1.65rem;
+  letter-spacing: -0.05em;
+}
+.espacio > span {
+  flex: 1;
+}
+.espacio u {
+  display: block;
+  height: 1.4rem;
+  border-radius: 1rem;
+  background: #dadae0;
+  overflow: hidden;
+  margin-top: 0.2rem;
+}
+.espacio i {
+  display: block;
+  height: 100%;
+  width: 12%;
+  border-radius: 1rem;
+  background: #b7e600;
+  overflow: hidden;
+  animation: llenar 1.2s 0.4s var(--suavidad) backwards;
+}
+.espacio i::after {
+  content: '';
+  display: block;
+  width: 250%;
+  height: 100%;
+  background: linear-gradient(100deg, #b7e600 40%, #f1ffa0 50%, #b7e600 60%);
+  transform: translateX(-78%);
+  animation: brillar 3s infinite;
+}
+.valor-fijo {
+  background: #ececf0;
+  border-radius: 0.9rem;
+  padding: 0.35rem 1.4rem;
+  font-size: 1.7rem;
+}
+.repositorio {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  border: 0.15rem solid var(--borde);
+  border-radius: 0.9rem;
+  height: 3.7rem;
+  padding: 0 1.3rem 0 1.1rem;
+  font-size: 1.65rem;
+  letter-spacing: -0.045em;
+  background: #fff;
+}
+.repositorio .icono {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+.repositorio:hover {
+  border-color: #a9cc00;
+}
+
+/* ---------- Botones de restablecer y guardar ----------
+   «pendiente» avisa de cambios sin guardar y «hecho» confirma que se han guardado. */
+
+.ajustes-pie {
+  justify-content: space-between;
+  margin-top: 2rem;
+}
+.ajustes-pie .boton {
+  height: 5.7rem;
+  font-size: 2rem;
+  padding: 0 2.9rem;
+  border-width: 0.15rem;
+}
+.ajustes-pie .boton:first-child:hover .icono {
+  transform: rotate(-180deg);
+}
+.ajustes-pie .icono {
+  transition: transform 0.5s var(--suavidad);
+}
+.pendiente {
+  box-shadow: 0 0 0 0.5rem #d2fb0455;
+}
+.hecho .icono {
+  animation: saltar 0.6s var(--suavidad);
+}
