@@ -1,0 +1,13 @@
+# Librerías que necesita SENTINEL. Probadas con Python 3.14 en Windows 11.
+# Se instalan con: python -m pip install -r requirements.txt
+# Las versiones son exactas para que funcione igual en cualquier equipo.
+
+# Aplicación
+# pydantic: define los datos y comprueba que son correctos
+pydantic==2.14.4
+# pywebview: abre la interfaz en una ventana de Windows
+pywebview==6.2.1
+
+# Desarrollo
+# pytest: ejecuta los tests
+pytest==9.2.0
