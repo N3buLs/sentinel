@@ -1,0 +1,458 @@
+# Arquitectura de SENTINEL
+
+> [!IMPORTANT]
+> **Estado: aprobada el 2026-12-25.** FASE 2 en curso. De momento solo existe la interfaz (`frontend/`), con datos simulados. La parte de Python que se describe aquí todavía no está escrita.
+
+## 1. La idea en un dibujo
+
+```mermaid
+flowchart TD
+    UI[Interfaz<br>HTML · CSS · JS] <-->|pywebview| B[Bridge]
+    B --> O[Orchestrator]
+    O --> SA[System Agent]
+    O --> EA[Event Agent]
+    O --> NA[Network Agent]
+    SA & EA & NA -->|piden herramientas| R[Tool Registry<br>valida y ejecuta]
+    R --> W[Windows<br>solo lectura]
+    R -.->|modo demo| ESC[Escenario simulado]
+    R -->|hechos| E[Evidence Engine<br>reglas, sin IA]
+    E -->|hipótesis y pruebas pendientes| O
+    E --> REP[Informe]
+    E --> DB[(SQLite)]
+    L[Ollama<br>opcional] -.->|propone| O
+```
+
+Hay **una sola frontera con Windows** (el Tool Registry) y **un solo sitio que decide cuánto vale una hipótesis** (el Evidence Engine). La IA no controla ninguno de los dos.
+
+---
+
+## 2. Lo que he comprobado en este PC
+
+Pruebas de solo lectura, el 2026-12-24 y el 2026-12-25, en Windows 11 en español y sin administrador.
+
+| Prueba | Resultado | Decisión |
+| --- | --- | --- |
+| `Get-Counter '\Processor(_Total)\…'` | **Falla**: en Windows en español los contadores tienen otro nombre | No se usa. En su lugar, clases CIM `Win32_PerfFormattedData_*`, que sí funcionan |
+| Primera consulta de rendimiento CIM | 6,4 s la primera vez y 0,3 s después | Tiempo límite amplio y una lectura previa que se descarta |
+| `Get-NetIPConfiguration` | 4 s | `Get-NetIPAddress` + `Get-NetRoute`: 0,4 s las dos |
+| `Get-WinEvent` sin resultados | Devuelve un **error**, no una lista vacía | Se traduce a "sin eventos"; no es un fallo |
+| Registro de Seguridad | Acceso denegado | No se usa. "Sin permiso" será un resultado normal y saldrá en Limitaciones |
+| Dispositivos de red, vecinos, proxy, salud del disco, errores de disco y programas bloqueados | Se leen sin administrador. El más lento es `Get-PhysicalDisk`: 2,3 s | Entran en el catálogo de herramientas |
+| Texto de los eventos | Sale en español | Las reglas usan **números** (id, nivel, código), nunca textos |
+| Abrir PowerShell desde Python | 0,3 s; cuatro a la vez, 1 s. Tildes y ñ correctas | Un proceso por herramienta: simple y aislado |
+| pywebview con Python 3.14 | Funciona: JavaScript llama a Python y Python envía eventos a la pantalla | Tecnología confirmada |
+| Ollama | No está instalado. Gráfica de 4 GB y 16 GB de RAM | Solo modelos pequeños, y de uno en uno |
+
+> [!WARNING]
+> **Un modelo local puede falsear el diagnóstico de "equipo lento"**, porque consume justo lo que se está midiendo. Por eso el rendimiento se mide **antes** de llamar a Ollama, y los procesos de SENTINEL y de Ollama se identifican aparte.
+
+---
+
+## 3. Estructura de carpetas
+
+```
+sentinel/                         ← repo
+├── sentinel/                     ← paquete de Python
+│   ├── __main__.py               (python -m sentinel)
+│   ├── app.py                    (crea la ventana)
+│   ├── bridge.py                 (lo ÚNICO que ve JavaScript)
+│   ├── domain/                   modelos Pydantic; no depende de nada más
+│   ├── tools/
+│   │   ├── registry.py           catálogo, permisos y validación
+│   │   ├── powershell.py         el único archivo que abre procesos
+│   │   ├── replay.py             responde con datos de un escenario
+│   │   ├── redaction.py          oculta datos personales
+│   │   ├── catalog/              system.py · events.py · network.py · services.py
+│   │   └── scripts/*.ps1         consultas fijas y revisables
+│   ├── agents/
+│   │   ├── base.py               bucle común a todos
+│   │   ├── orchestrator.py
+│   │   ├── system.py · events.py · network.py
+│   │   └── planners/             rules.py · llm.py
+│   ├── evidence/                 engine.py · correlator.py · confidence.py
+│   ├── incidents/                un módulo por tipo de avería
+│   │   ├── base.py
+│   │   └── connectivity.py · performance.py
+│   ├── ai/                       provider.py · ollama.py · prompts/
+│   ├── reports/                  generator.py · plantilla
+│   └── storage/                  database.py
+├── frontend/                     index.html · css/ · js/ · assets/ (fuentes incluidas)
+├── logos/                        logotipo en SVG y PNG
+├── scenarios/                    averías simuladas en JSON
+├── tests/
+├── docs/                         spec.md · architecture.md · rules.md
+├── requirements.txt · README.md · .gitignore
+```
+
+---
+
+## 4. Comunicación entre la interfaz y Python
+
+**JavaScript llama a Python** a través de `bridge.py`, con pocas funciones:
+
+| Función | Para qué |
+| --- | --- |
+| `start_investigation(text, incident_type, scenario)` | Empieza y devuelve un id **al momento** |
+| `cancel_investigation(id)` | La detiene |
+| `get_investigation(id)` / `list_investigations()` | Detalle e historial |
+| `get_events(id, since)` | Recupera eventos perdidos |
+| `export_report(id, format)` | Guarda el informe donde elija el usuario |
+| `get_system_status()` | Resumen del sistema de Inicio y si hay Ollama |
+
+**Python avisa a JavaScript** con eventos numerados:
+
+```json
+{"seq": 12, "type": "tool.finished", "agent": "network", "investigation_id": "INV-0007",
+ "data": {"tool": "net.resolve_dns", "status": "ok", "duration_ms": 412}}
+```
+
+Tipos: `investigation.*`, `agent.started/finished`, `tool.started/finished`, `evidence.added`, `hypothesis.updated`.
+
+- La investigación corre en un hilo con su bucle `asyncio`, para que la ventana no se congele.
+- El número `seq` permite detectar si se ha perdido un evento y pedirlo.
+- **La pantalla solo dibuja eventos.** Así es imposible enseñar actividad que no ha ocurrido. El progreso es "5 de 9 comprobaciones", no un porcentaje inventado.
+- **Los pasos de "Analizando tu ordenador" salen de esos eventos.** Como hay agentes que trabajan a la vez, puede haber varios pasos activos, y un paso que no hace falta se marca como omitido.
+- Los textos de Windows se muestran con `textContent`, nunca con `innerHTML`: un nombre de proceso podría llevar código.
+- Sin React ni herramientas de compilación: JavaScript normal dividido en archivos.
+
+**Alternativa descartada:** un servidor local tipo FastAPI. Añade dependencias y una API que otros programas del PC podrían llamar.
+
+---
+
+## 5. Sistema multiagente
+
+### Qué es un agente aquí
+
+Un objetivo + **su** lista de herramientas + un bucle que mira lo encontrado y decide el siguiente paso. No es un mensaje en pantalla.
+
+```mermaid
+flowchart LR
+    A[Objetivo] --> B[Planner: ¿qué compruebo ahora?]
+    B --> C[Registry valida y ejecuta]
+    C --> D[Hechos al Evidence Engine]
+    D --> E{¿Queda algo útil<br>por comprobar?}
+    E -->|sí| B
+    E -->|no, o límite alcanzado| F[Resultado al Orchestrator]
+```
+
+### Dos cerebros intercambiables
+
+Esto resuelve la contradicción entre "multiagente real" y "la IA es opcional":
+
+| | `RulePlanner` | `LLMPlanner` |
+| --- | --- | --- |
+| Necesita Ollama | No | Sí |
+| Decide el siguiente paso | Con las reglas de la incidencia | El modelo elige **de la lista** de herramientas permitidas |
+| Resultado | Siempre el mismo | Puede variar |
+| Si falla | — | Vuelve a `RulePlanner` y se anota |
+
+La interfaz dice siempre en qué modo está, al pie de la barra lateral: **"Reglas"** o **"IA local"**. Llamar IA a unas reglas sería justo lo que no queremos.
+
+### Agentes
+
+| Agente | Responsabilidad | Herramientas |
+| --- | --- | --- |
+| **Orchestrator** | Clasifica, planifica, reparte y pide más análisis | Ninguna: solo coordina |
+| **System** | CPU, memoria, disco, procesos y servicios | `system.*`, `service.*` |
+| **Event** | Eventos y patrones repetidos | `event.*` |
+| **Network** | Adaptadores, IP, DNS y conexión | `net.*` |
+
+### Cómo se hablan
+
+No conversan entre ellos en texto libre: se pasan **objetos validados** a través del Orchestrator.
+
+1. El Orchestrator envía `AgentTask`: objetivo, contexto (por ejemplo, el nombre del servicio) y límites.
+2. El agente devuelve `AgentResult`: hechos obtenidos, propuestas y lo que no pudo comprobar.
+3. El motor evalúa y dice qué prueba falta para confirmar o descartar.
+4. El Orchestrator puede hacer **otra ronda**. Límites: 3 rondas, 25 herramientas y 90 segundos sin contar el tiempo de la IA.
+
+Los agentes que no dependen entre sí trabajan a la vez. La medición de rendimiento va sola, para no falsearla.
+
+---
+
+## 6. Modelos de datos
+
+```python
+from datetime import datetime
+from enum import StrEnum
+from typing import Any, Literal
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Strict(BaseModel):
+    # forbid: un campo inventado (por la IA o por error) se rechaza.
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ToolStatus(StrEnum):
+    OK = "ok"
+    EMPTY = "empty"          # se consultó y no había nada
+    DENIED = "denied"        # sin permiso
+    TIMEOUT = "timeout"
+    FAILED = "failed"
+
+
+class Source(StrEnum):
+    REAL = "real"
+    SIMULATED = "simulated"
+
+
+class ToolRun(Strict):
+    id: str
+    tool: str
+    agent: str
+    params: dict[str, Any]
+    status: ToolStatus
+    source: Source
+    started_at: datetime
+    duration_ms: int
+
+
+class Fact(Strict):
+    """Hecho comprobado: siempre apunta a la herramienta que lo leyó."""
+    id: str
+    run_id: str
+    kind: str                # "dns.resolution", "service.state"...
+    subject: str             # de qué habla: un adaptador, un servicio...
+    data: dict[str, Any]
+    observed_at: datetime    # cuándo se leyó
+    occurred_at: datetime | None = None   # cuándo pasó (eventos)
+
+
+class EvidenceLink(Strict):
+    """Une un hecho con una hipótesis. Un enlace débil es un indicio."""
+    fact_id: str
+    relation: Literal["supports", "contradicts"]
+    strength: Literal["weak", "medium", "strong"]
+    rule_id: str             # qué regla lo decidió
+    explanation: str
+
+
+class HypothesisStatus(StrEnum):
+    PROPOSED = "proposed"
+    SUPPORTED = "supported"
+    CONFIRMED = "confirmed"
+    DISCARDED = "discarded"
+
+
+class Hypothesis(Strict):
+    id: str
+    title: str
+    origin: Literal["rule", "ai"]
+    status: HypothesisStatus
+    confidence: Literal["low", "medium", "high"]
+    links: list[EvidenceLink] = Field(default_factory=list)
+
+
+class PendingCheck(Strict):
+    hypothesis_id: str
+    description: str
+    tool: str | None = None  # None: la tiene que hacer una persona
+
+
+class Limitation(Strict):
+    run_id: str
+    reason: str
+
+
+class ResponseLevel(StrEnum):
+    """Los cuatro niveles de respuesta, del más preciso al menos."""
+    CONFIRMED_CAUSE = "confirmed_cause"
+    PROBABLE_CAUSE = "probable_cause"
+    FAULT_AREA = "fault_area"
+    RULED_OUT = "ruled_out"
+
+
+class Diagnosis(Strict):
+    """Respuesta final. La escribe el motor de evidencias, nunca la IA."""
+    level: ResponseLevel
+    summary: str
+    hypothesis_ids: list[str] = Field(default_factory=list)  # vacía en los niveles 3 y 4
+    fault_area: str | None = None    # nivel 3: "router", "proveedor"...
+    ruled_out: list[str] = Field(default_factory=list)       # lo que se ha visto que está bien
+    next_steps: list[str] = Field(default_factory=list)
+```
+
+Una `Investigation` agrupa todo lo anterior con la descripción del usuario, el tipo de incidencia, el estado, el modo (reglas o IA), el origen (real o simulado) y su `Diagnosis`.
+
+El nivel 1 solo se permite si alguna de sus hipótesis está en `CONFIRMED`: lo comprueba el modelo, no la pantalla.
+
+> [!NOTE]
+> `EMPTY`, `DENIED` y `FAILED` están separados a propósito. "No hay errores" y "no pude mirar si hay errores" llevan a diagnósticos distintos.
+
+---
+
+## 7. Registro y ejecución segura de herramientas
+
+```python
+class ResolveDnsParams(Strict):
+    name: str = Field(max_length=253, pattern=r"^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$")
+    use_public_dns: bool = False   # sí o no; nunca un servidor cualquiera
+
+
+RESOLVE_DNS = ToolSpec(
+    name="net.resolve_dns",
+    description="Resuelve un nombre con el DNS configurado o con uno público",
+    params=ResolveDnsParams,
+    script="resolve_dns.ps1",
+    allowed_agents={"network"},
+    timeout_s=10,
+    collects="Respuesta del servidor DNS",   # lo que verá el usuario
+)
+```
+
+**Pasos de cada petición:**
+1. ¿Existe la herramienta en el catálogo?
+2. ¿Puede usarla este agente?
+3. ¿Los parámetros cumplen su modelo?
+4. ¿Queda presupuesto?
+5. Se avisa a la pantalla y se ejecuta con tiempo límite.
+6. Se valida la salida JSON, se ocultan datos personales y se guardan los hechos.
+
+**Capas de seguridad:**
+- Los scripts son **archivos fijos del repo**. Nadie monta comandos juntando textos.
+- Los parámetros viajan **como datos** (JSON en una variable de entorno), nunca dentro del comando.
+- Un test analiza los scripts y falla si aparece un comando que no esté en la lista permitida (`Get-*`, `Resolve-DnsName`, `Test-NetConnection` y los de dar formato).
+- Se ejecuta con los permisos normales del usuario. **Nunca pide administrador.**
+- Los nombres de servicio tienen que existir en la lista de servicios leída antes.
+
+> [!WARNING]
+> **Solo lectura no significa sin tráfico.** Resolver nombres o probar una conexión envía paquetes. Los destinos son una lista corta y fija, más el host que escriba el usuario, y se muestran antes de empezar.
+
+### Catálogo inicial
+
+| Herramienta | Consulta |
+| --- | --- |
+| `net.adapters` | `Get-NetAdapter` |
+| `net.devices` | `Get-PnpDevice`: si Windows detecta la tarjeta de red |
+| `net.ip_config` | `Get-NetIPAddress` + `Get-NetRoute` + `Get-DnsClientServerAddress` |
+| `net.ping_gateway` | `Test-NetConnection` a la puerta de enlace |
+| `net.neighbors` | `Get-NetNeighbor`: si el router aparece en la red aunque no conteste al ping |
+| `net.resolve_dns` | `Resolve-DnsName` |
+| `net.test_tcp` | `Test-NetConnection -Port` |
+| `net.proxy` | Configuración de proxy del usuario, en **una clave fija** del registro |
+| `system.os_info` | `Win32_OperatingSystem`: versión de Windows y hora del último arranque |
+| `system.cpu_memory` | CIM, varias muestras |
+| `system.top_processes` | CIM, varias muestras |
+| `system.disk_activity` / `system.disk_space` | CIM |
+| `system.disk_health` | `Get-PhysicalDisk`: tipo de disco y estado de salud |
+| `service.list` / `service.detail` | `Win32_Service` y dependencias |
+| `event.service_errors` | `Get-WinEvent`: 7000, 7001, 7009 y 7011 |
+| `event.disk_errors` | `Get-WinEvent`: avisos y errores de `disk` y `Ntfs` |
+| `event.app_hangs` | `Get-WinEvent`: 1002, programas que han dejado de responder |
+
+Con estas herramientas se cubre la tanda 1 del [Catálogo de reglas](rules.md). Las de la tanda 2 se añadirán con sus reglas.
+
+---
+
+## 8. Motor de evidencias
+
+Python con reglas escritas. **No usa IA**: con los mismos hechos, siempre da el mismo resultado.
+
+1. **Normaliza** unidades, fechas y nombres.
+2. **Quita duplicados**: 40 eventos iguales pasan a ser un patrón "40 veces, entre las 9:02 y las 9:40".
+3. **Aplica las reglas** de la incidencia: cada una crea enlaces a favor o en contra.
+4. **Relaciona en el tiempo**: que algo pase antes es un indicio, no una prueba de causa.
+5. **Calcula la confianza** y **lista las pruebas pendientes**.
+
+### Confianza
+
+| Nivel | Regla |
+| --- | --- |
+| Baja | Solo indicios |
+| Media | Una evidencia fuerte o dos medias, sin contradicciones fuertes |
+| Alta | Una fuerte y otra más, de **herramientas distintas**, sin contradicciones |
+| **Confirmada** | Además, se cumple la **prueba de confirmación** de esa hipótesis |
+
+No se muestra "87 %": parecería una probabilidad medida y no lo es. Se muestra el nivel y **las reglas que lo han decidido**.
+
+### Ejemplo: "no tengo Internet"
+
+| Hecho | Qué hace el motor |
+| --- | --- |
+| Adaptador conectado, con IP y puerta de enlace | Descarta "adaptador" y "sin IP" |
+| Conexión TCP a una IP pública: funciona | Fuerte en contra de "sin salida a Internet" |
+| El DNS configurado no responde | Fuerte a favor de "falla el DNS" |
+| El mismo nombre, con un DNS público, se resuelve | **Prueba de confirmación** |
+| → **Causa confirmada:** el servidor DNS configurado no responde | Queda pendiente: saber **por qué** no responde |
+
+### Trampas que las reglas deben evitar
+
+- **Ping sin respuesta ≠ router caído:** muchos lo bloquean. Es solo un indicio.
+- **Servicio automático parado ≠ avería:** algunos se paran solos cuando no hacen falta. Hace falta un evento o un código de error.
+- **CPU alta un instante ≠ saturación:** se exigen varias muestras.
+- **Sin problemas ahora ≠ sin problemas:** se responde con lo descartado y el siguiente paso (nivel 4), nunca con una causa inventada.
+- **DNS público bloqueado:** en una empresa es normal, y no demuestra nada.
+
+---
+
+## 9. Ollama, opcional
+
+La IA hace tres cosas: **interpretar** la descripción, **proponer** el siguiente paso o una hipótesis, y **explicar** el resultado con palabras sencillas.
+
+| Límite | Cómo se impone |
+| --- | --- |
+| Responde en JSON | Se valida con Pydantic; un reintento y después reglas |
+| Solo herramientas de su agente | Lo comprueba el Registry, no el prompt |
+| Cada hipótesis cita hechos que existen | El motor rechaza las que no |
+| No cambia la confianza ni confirma | Esos campos no están en su respuesta |
+| Texto malicioso en un evento | Es un dato más: la IA no tiene ningún permiso que aprovechar |
+
+- `LLMProvider` es una interfaz con dos versiones: Ollama y una falsa para los tests.
+- Solo se conecta a Ollama en el propio equipo. Los datos no salen del PC.
+- **El modelo se elegirá midiendo** varios que quepan en 4 GB, en la FASE 4.
+- La explicación de la IA se muestra separada y etiquetada, junto al diagnóstico de las reglas.
+
+---
+
+## 10. Datos, privacidad e informes
+
+- **SQLite:** `investigations`, `tool_runs`, `facts`, `hypotheses`, `evidence_links`, `events` y `reports`. Guardar los eventos permite **volver a ver** una investigación.
+- Se ocultan **antes de guardar**: usuario en las rutas, SID, MAC y números de serie. No se guardan las líneas de comandos de los procesos, porque pueden llevar contraseñas.
+- Las IP internas se guardan, porque hacen falta para el diagnóstico, y se pueden ocultar al exportar.
+- **Informe** en HTML y Markdown, generado por una plantilla y no por la IA. Incluye siempre Limitaciones y el origen de los datos.
+
+---
+
+## 11. Pruebas
+
+| Tipo | Qué comprueba | ¿Necesita Windows u Ollama? |
+| --- | --- | --- |
+| Motor | Cada regla y cada trampa de arriba | No |
+| Escenarios | Investigación completa → diagnóstico esperado | No |
+| Seguridad | Herramienta desconocida, agente sin permiso, parámetros maliciosos y scripts permitidos | No |
+| Agentes | Límites, cancelación y vuelta a reglas si la IA falla | No: IA falsa |
+| Windows real | Que cada script devuelve datos con el formato esperado | Windows |
+| IA | Calidad del modelo con los escenarios | Ollama; se lanza a mano |
+
+**Escenarios:** respuestas de herramientas guardadas en JSON, con datos inventados. Pasan por los mismos agentes y el mismo motor que los reales; solo cambia quién contesta. Al menos dos por incidencia, más uno sin avería, otro con permisos denegados y otro con pruebas contradictorias.
+
+En modo demo aparece siempre la etiqueta **Datos simulados**.
+
+---
+
+## 12. Riesgos
+
+| Riesgo | Qué hacemos |
+| --- | --- |
+| **El proyecto es grande y no se termina** | Conectividad completa antes de empezar rendimiento. Con una sola incidencia ya se puede publicar |
+| Un modelo pequeño decide mal | Las reglas funcionan solas; la IA solo propone |
+| La interfaz se diseña con datos que luego no son así | Los datos simulados de la FASE 2 usan ya los modelos definitivos |
+| Otro Windows responde distinto | Números en vez de textos, y test en GitHub con Windows en inglés |
+| Diagnóstico equivocado con mucha seguridad | "Confirmada" exige su prueba, y siempre hay Limitaciones |
+| El antivirus sospecha de los PowerShell | Scripts visibles, sin codificar ni saltarse la política de ejecución |
+
+---
+
+## 13. Decisiones
+
+**Ya decididas, con el diseño visual (2026-12-24):**
+- **Confianza con palabras y motivo**, sin porcentaje.
+- **Menú:** Inicio, Diagnóstico, Historial, Informes y Configuración. Informes queda aparte, y no hay pantalla de Agentes: lo que hacen se ve durante el análisis.
+
+**Aprobadas el 2026-12-25:**
+1. **Tipos de problema:** se ven los cinco. Primero funcionan Conectividad y Rendimiento; Aplicaciones, Reinicios y Otro salen como "Próximamente". Los servicios que no arrancan irán más adelante, dentro de Otro.
+2. **Reglas e IA juntas**, empezando por las reglas. La IA investiga y las reglas comprueban. Las reglas tienen que cubrir muchos casos: están en el [Catálogo de reglas](rules.md).
+3. **Orden:** Conectividad de principio a fin antes de empezar otro diagnóstico.
+4. **Tres agentes y el Orchestrator:** Sistema, Eventos y Red. Las pantallas del prototipo se ajustan a esto en la FASE 2.
+5. **Cuatro niveles de respuesta** en lugar de "no se ha encontrado la causa": causa confirmada, causa probable, zona del fallo, y descartado con siguiente paso.
