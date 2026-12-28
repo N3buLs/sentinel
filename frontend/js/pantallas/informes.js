@@ -192,6 +192,7 @@ const datosInforme = (registro) => [
   ['Identificador', idInforme(registro)],
   ['Tipo', tipoInforme(registro)],
   ['Fecha', textoDia(registro.hace) + ', ' + registro.hora],
+  ['Origen', textoOrigen(registro.real)],
   ['Equipo', 'Equipo local'],
   ['Sistema', 'Windows 11 Pro'],
 ];

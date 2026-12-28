@@ -375,10 +375,14 @@ CAUSES = {
         stops=False,
         title="Solo falla una página",
         summary="La conexión funciona. El problema es de una página concreta.",
-        detail="El DNS encuentra otras páginas, pero dice que esta no existe.",
+        detail="Otras páginas funcionan. Esta no existe, está caída o tu red no deja entrar.",
         area="Esa página",
         severity=Severity.LOW,
         severity_reason="Bajo: el resto de páginas funciona.",
+        unknown=Limitation(
+            subject="El motivo del fallo",
+            reason="Desde el equipo no se puede saber si la página está caída o bloqueada.",
+        ),
         next_steps=(
             "Revisar que la dirección esté bien escrita.",
             "Probar la página más tarde o desde otro equipo.",

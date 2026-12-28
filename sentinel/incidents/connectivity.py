@@ -29,6 +29,10 @@ class NetworkView(View):
         self.proxies = [fact for fact in self.of("net.proxy") if fact.data["enabled"]]
         self.stopped_services = self.of("service.state")
 
+        # La página que ha escrito la persona, aparte: no sirve para juzgar la conexión
+        self.page_exits = self.of("net.page_connection")
+        self.page_dns = self.of("dns.page_resolution")
+
         dns = self.of("dns.resolution")
         self.own_dns = [fact for fact in dns if fact.data["configured"]]
         self.own_dns_works = self._resolved(self.own_dns)
@@ -75,7 +79,7 @@ class NetworkView(View):
             return fact.data["state"] == "connected"
         if fact.kind == "net.neighbor":
             return fact.data["seen"] == "now"
-        if fact.kind == "dns.resolution":
+        if fact.kind in ("dns.resolution", "dns.page_resolution"):
             return fact.data["status"] == "resolved"
         return True
 
@@ -241,6 +245,14 @@ def slow_dns(net: NetworkView) -> Iterator[Signal]:
 
 
 def missing_page(net: NetworkView) -> Iterator[Signal]:
+    if net.own_dns_works:
+        for fact in net.page_dns:
+            if fact.data["configured"] and fact.data["status"] != "resolved":
+                yield Signal("page", fact, "medium", "No se encuentra tu página y otras sí.")
+    if net.own_dns_works and net.exit_works:
+        for fact in net.page_exits:
+            if fact.data["status"] != "connected":
+                yield Signal("page", fact, "medium", "Tu página no contesta y otros sitios sí.")
     if net.own_dns_works:
         for fact in net.own_dns_fails:
             if fact.data["status"] == "not_found":

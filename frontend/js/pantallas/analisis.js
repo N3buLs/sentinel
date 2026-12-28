@@ -76,7 +76,7 @@ function crearAnalisis() {
       </div>
     </div>
     <div class="acciones">
-      <p class="nota">${icono('info')}El análisis se ejecuta en paralelo y solo lee: no cambia nada.</p>
+      <p class="nota">${icono('info')}El análisis solo lee: no cambia nada. De momento, los agentes siguen un orden fijo.</p>
       <button class="boton" id="cancelar">Cancelar</button>
       <button class="boton principal" id="ver-detalles"></button>
     </div>`;
@@ -220,6 +220,8 @@ function mostrarAnalisis() {
   const analizar = enAplicacion ? analizarConPython : analizarEnNavegador;
   const peticion = {
     texto: $('#descripcion').value.trim() || CASOS[casoElegido].descripcion,
+    tipo: CASOS[casoElegido].clave,
+    pagina: leeElEquipo(casoElegido) ? $('#pagina').value : '',
     ejemplo: ejemploQueToca(casoElegido),
   };
   pararAnalisis = analizar(peticion, { alRecibir: recibirAvance, alTerminar: recibirResultado });
@@ -229,7 +231,7 @@ function recibirAvance(evento) {
   // Python también cancela por su cuenta, por ejemplo si se empieza otro análisis
   if (['investigation.failed', 'investigation.cancelled'].includes(evento.type)) {
     irA('diagnostico');
-    mostrarAviso('El análisis se ha interrumpido. Vuelve a intentarlo');
+    mostrarAviso(evento.data.motivo || 'El análisis se ha interrumpido. Vuelve a intentarlo');
     return;
   }
   aplicarEvento(evento);
@@ -249,6 +251,7 @@ function terminarAnalisis(investigacion) {
   diagnosticos.unshift(diagnosticoAbierto);
   guardarInvestigacion(investigacion);
   escribirDescripcion('');
+  $('#pagina').value = '';
   // "replace" evita que el botón Atrás repita el análisis
   location.replace('#/resultado/' + investigacion.id);
 }

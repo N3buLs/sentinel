@@ -13,12 +13,14 @@ let seguimiento = null;
 /* ---------- Empezar. Devuelve una función para cancelarlo ----------
    alRecibir(evento): en cada aviso
    alTerminar(investigacion): al final, con todo el resultado */
-function analizarConPython({ texto, ejemplo }, { alRecibir, alTerminar }) {
+function analizarConPython({ texto, tipo, pagina }, { alRecibir, alTerminar }) {
   const propio = { id: null, ultimo: 0, alRecibir, alTerminar };
   seguimiento = propio;
 
   const empezar = async () => {
-    const id = await window.pywebview.api.start_investigation(texto, ejemplo);
+    const { id, error } = await window.pywebview.api.start_investigation(texto, tipo, pagina);
+    // la página escrita no vale: Python dice por qué
+    if (error) return fallarSeguimiento(propio, error);
     // si se ha cancelado mientras Python contestaba, se le dice que pare
     if (seguimiento !== propio) return window.pywebview.api.cancel_investigation(id);
     propio.id = id;
@@ -65,6 +67,6 @@ async function pedirResultado(propio) {
 }
 
 // Si se pierde la conexión, la pantalla lo cuenta igual que un fallo del análisis
-function fallarSeguimiento(propio) {
-  if (seguimiento === propio) propio.alRecibir({ type: 'investigation.failed', data: {} });
+function fallarSeguimiento(propio, motivo = '') {
+  if (seguimiento === propio) propio.alRecibir({ type: 'investigation.failed', data: { motivo } });
 }

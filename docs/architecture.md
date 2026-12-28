@@ -1,7 +1,7 @@
 # Arquitectura de SENTINEL
 
 > [!IMPORTANT]
-> **Estado: aprobada el 2026-12-25.** FASE 3 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos las herramientas reales de red (`sentinel/tools/`) y el motor con las reglas de Conectividad (`sentinel/evidence/` e `incidents/`). La aplicación todavía reproduce análisis simulados: las herramientas aún no están conectadas a ella. Los agentes no están escritos.
+> **Estado: aprobada el 2026-12-25.** FASE 3 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos las herramientas reales de red (`sentinel/tools/`) y el motor con las reglas de Conectividad (`sentinel/evidence/` e `incidents/`). **Conectividad ya lee el equipo de verdad**; Rendimiento e Inicio siguen simulados y lo dicen en pantalla. Los agentes todavía siguen un orden fijo.
 
 ## 1. La idea en un dibujo
 
@@ -58,6 +58,7 @@ sentinel/                         ← repo
 │   ├── window_frame.py           (quita la barra de título de Windows)
 │   ├── bridge.py                 (lo ÚNICO que ve JavaScript)
 │   ├── runner.py                 (investiga en segundo plano)
+│   ├── jobs.py                   (con datos reales o con un escenario)
 │   ├── events.py                 (avisos numerados para la pantalla)
 │   ├── scenarios.py              (carga las averías simuladas)
 │   ├── web_demo.py               (copia los escenarios para el navegador)
@@ -65,6 +66,7 @@ sentinel/                         ← repo
 │   ├── tools/
 │   │   ├── registry.py           permisos, validación y ejecución
 │   │   ├── spec.py               la ficha de una herramienta
+│   │   ├── page.py               qué páginas puede escribir la persona
 │   │   ├── powershell.py         el único archivo que abre procesos
 │   │   ├── replay.py             responde con datos de un escenario
 │   │   ├── redaction.py          oculta datos personales
@@ -79,6 +81,7 @@ sentinel/                         ← repo
 │   ├── incidents/                un módulo por tipo de avería
 │   │   ├── base.py               qué es una regla y qué es una causa
 │   │   ├── connectivity.py       reglas · connectivity_causes.py, sus textos
+│   │   ├── connectivity_plan.py  qué se consulta y en qué orden
 │   │   └── performance.py
 │   ├── ai/                       provider.py · ollama.py · prompts/
 │   ├── reports/                  generator.py · plantilla
@@ -99,7 +102,7 @@ sentinel/                         ← repo
 
 | Función | Para qué |
 | --- | --- |
-| `start_investigation(description, scenario)` | Empieza y devuelve un id **al momento** |
+| `start_investigation(description, incident, page)` | Empieza y devuelve un id **al momento**, o por qué no vale la página escrita |
 | `cancel_investigation(id)` | La detiene |
 | `get_investigation(id)` / `list_investigations()` | Detalle e historial |
 | `get_events(id, since)` | Recupera eventos perdidos |
@@ -107,7 +110,7 @@ sentinel/                         ← repo
 | `get_system_status()` | Resumen del sistema de Inicio y si hay Ollama |
 | `minimize()` / `toggle_maximize()` / `close()` | Botones de la ventana |
 
-Ya funcionan los botones de la ventana, `start_investigation`, `cancel_investigation`, `get_events` y `get_investigation`. Las demás se añaden cuando haya datos que devolver. Con datos reales, `start_investigation` recibirá el tipo de incidencia en vez del escenario.
+Ya funcionan los botones de la ventana, `start_investigation`, `cancel_investigation`, `get_events` y `get_investigation`. Las demás se añaden cuando haya datos que devolver.
 
 **Python avisa a JavaScript** con eventos numerados:
 
@@ -367,7 +370,9 @@ RESOLVE_DNS = ToolSpec(
 - Solo se puede preguntar por los servicios de una lista fija.
 
 > [!WARNING]
-> **Solo lectura no significa sin tráfico.** Resolver nombres o probar una conexión envía paquetes. Los destinos son una lista corta y fija: el router, el proxy si hay uno, `1.1.1.1`, `8.8.8.8`, `www.microsoft.com` y `www.google.com`. Se mostrarán antes de empezar. En el paso 3.4 se añadirá la página que escriba la persona.
+> **Solo lectura no significa sin tráfico.** Resolver nombres o probar una conexión envía paquetes. Los destinos son una lista corta y fija: el router, el proxy si hay uno, `1.1.1.1`, `8.8.8.8`, `www.microsoft.com` y `www.google.com`. Además, la página que escriba la persona. Se muestran antes de empezar.
+>
+> La página tiene que ser un nombre de internet: no valen IP, equipos de la red ni otros puertos. El registro rechaza cualquier destino que no sea de la lista o esa página, lo pida quien lo pida.
 
 ### Catálogo inicial
 

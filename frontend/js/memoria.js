@@ -86,6 +86,7 @@ function guardarInvestigacion(investigacion) {
 
   REGISTROS.unshift({
     icono,
+    real: esReal(investigacion),
     titulo: diagnosis.title,
     resumen: diagnosis.summary,
     impacto: nombre,

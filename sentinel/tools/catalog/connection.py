@@ -1,23 +1,26 @@
 """Herramientas que prueban la conexión. Son las únicas que envían algo a la red.
 
-Los destinos son una lista corta y fija. Cada resultado guarda lo que ha tardado,
+Los destinos son una lista corta y fija, más la página que escriba la persona. El registro
+rechaza cualquier otro. Cada resultado guarda lo que ha tardado,
 para distinguir una red lenta de una que no contesta.
 """
 
 from ipaddress import IPv4Address
 from statistics import mean
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
 from pydantic import Field
 
 from ...domain.base import Strict
+from ..page import PageName
 from ..spec import ToolSpec
 
 NETWORK_ONLY = frozenset({"network"})
 
-# Todo lo que SENTINEL puede contactar fuera de casa.
+# Lo que SENTINEL puede contactar siempre fuera de casa.
 PublicServer = Literal["1.1.1.1", "8.8.8.8"]                 # Cloudflare y Google
 PublicName = Literal["www.microsoft.com", "www.google.com"]
+FIXED_DESTINATIONS = (*get_args(PublicServer), *get_args(PublicName))
 
 # A partir de aquí una respuesta se marca como lenta. Son valores iniciales.
 SLOW_MS = 1000        # internet y DNS
@@ -31,6 +34,11 @@ def show_ms(ms: float) -> str:
     if ms < SLOW_MS:
         return f"{round(ms)} ms"
     return f"{ms / 1000:.1f}".removesuffix(".0").replace(".", ",") + " segundos"
+
+
+def is_page(destination: str) -> bool:
+    """Si es la página que ha escrito la persona."""
+    return destination not in FIXED_DESTINATIONS
 
 
 # --- net.ping_gateway: si contesta el router ---
@@ -124,7 +132,7 @@ NEIGHBORS = ToolSpec(
 # --- net.test_tcp: si hay salida a internet ---
 
 class TcpParams(Strict):
-    destination: PublicServer
+    destination: PublicServer | PageName
 
 
 class TcpRow(Strict):
@@ -140,11 +148,12 @@ def read_tcp(rows: list[TcpRow]) -> list[dict[str, Any]]:
         "timeout": "{0} no ha contestado en {1}",
         "error": "No se ha podido conectar con {0}",
     }
+    # Una página concreta puede estar caída: no sirve para juzgar la conexión.
     return [
         {
-            "kind": "net.tcp_connection",
+            "kind": "net.page_connection" if is_page(row.destination) else "net.tcp_connection",
             "category": "network",
-            "label": "Salida a internet",
+            "label": "Tu página" if is_page(row.destination) else "Salida a internet",
             "subject": row.destination,
             "data": {
                 "status": row.status,
@@ -165,6 +174,7 @@ TEST_TCP = ToolSpec(
     allowed_agents=NETWORK_ONLY,
     timeout_s=20,
     params=TcpParams,
+    target="destination",
     row=TcpRow,
     read=read_tcp,
 )
@@ -173,7 +183,7 @@ TEST_TCP = ToolSpec(
 # --- net.resolve_dns: si el DNS encuentra las páginas ---
 
 class DnsParams(Strict):
-    name: PublicName
+    name: PublicName | PageName
     server: PublicServer | None = None  # sin servidor: el que tenga configurado el equipo
 
 
@@ -195,7 +205,7 @@ def read_dns(rows: list[DnsRow]) -> list[dict[str, Any]]:
     }
     return [
         {
-            "kind": "dns.resolution",
+            "kind": "dns.page_resolution" if is_page(row.name) else "dns.resolution",
             "category": "network",
             "label": "DNS público" if row.public else "DNS configurado",
             "subject": row.name,
@@ -225,6 +235,7 @@ RESOLVE_DNS = ToolSpec(
     allowed_agents=NETWORK_ONLY,
     timeout_s=30,
     params=DnsParams,
+    target="name",
     row=DnsRow,
     read=read_dns,
 )

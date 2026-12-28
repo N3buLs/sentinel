@@ -5,6 +5,7 @@
      icono, nombre, descripcion -> cómo se ve en la lista
      clave                      -> cómo lo llama Python
      componentes                -> qué partes del equipo se revisan
+     real                       -> en la aplicación, Python lee el equipo
      ejemplos                   -> sus averías simuladas (scenarios/),
                                    en el orden en que salen
 
@@ -27,6 +28,7 @@ const CASOS = {
   },
   conectividad: {
     clave: 'connectivity',
+    real: true,
     icono: 'wifi',
     nombre: 'Conectividad',
     descripcion: 'Problemas de red o internet',

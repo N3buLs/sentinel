@@ -64,7 +64,7 @@ flowchart LR
 | C20 | El DNS contesta bien | Descarta el DNS | Fuerte en contra | | 1 |
 | C21 | El DNS tarda más de 1 segundo, o a veces no contesta | Navegación lenta por el DNS | Media | Con otro DNS es rápido | 1 |
 | C22 | DNS distinto en cada adaptador | DNS antiguo o de una VPN | Media | Solo falla el de uno de ellos | 2 |
-| C23 | Solo falla un nombre concreto | La página no existe o está caída | Media | Los demás nombres funcionan | 1 |
+| C23 | Solo falla un nombre concreto, o la página que ha escrito la persona | La página no existe, está caída o bloqueada | Media | La persona la abre desde otra conexión | 1 |
 | C24 | Ese nombre está escrito en el archivo hosts | Página desviada en este PC | Fuerte | La IP de hosts no es la del DNS | 2 |
 | C25 | Proxy activado y su dirección no responde | Proxy mal configurado | Fuerte | La conexión directa sí funciona | 1 |
 | C26 | VPN conectada y falla la salida | La VPN corta la conexión | Media | La ruta por defecto pasa por la VPN | 2 |

@@ -48,6 +48,7 @@ alPulsar('[data-ir]', (boton) => irA(boton.dataset.ir));
 
 /* ---------- Enseñar la pantalla que dice la dirección ---------- */
 let primeraVez = true;
+let pantallaActual = '';
 function mostrarPantalla() {
   dejarAnalisis(); // si había un análisis en marcha, se cancela
 
@@ -63,7 +64,9 @@ function mostrarPantalla() {
   $('header').classList.toggle('con-cifras', CON_CIFRAS.includes(pantalla));
 
   // contenido
+  pantallaActual = pantalla;
   PANTALLAS[pantalla](dato);
+  ponerSello(pantalla);
   $$('.pantalla').forEach((seccion) => seccion.classList.toggle('activo', seccion.id === pantalla));
   marcarEnMenu(pantalla);
   $('#zona-scroll').scrollTop = 0;

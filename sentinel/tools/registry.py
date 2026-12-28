@@ -16,6 +16,7 @@ from pydantic import ValidationError
 
 from ..domain import Fact, Limitation, Source, ToolRun, ToolStatus
 from .catalog import CATALOG
+from .catalog.connection import FIXED_DESTINATIONS
 from .powershell import ScriptDenied, ScriptError, run_script
 from .redaction import redact
 from .spec import ToolSpec
@@ -60,8 +61,12 @@ def make_facts(
 class Registry:
     """Uno por investigación, para que los números de sus consultas y hechos no se repitan."""
 
-    def __init__(self, catalog: Mapping[str, ToolSpec] = CATALOG) -> None:
+    def __init__(
+        self, catalog: Mapping[str, ToolSpec] = CATALOG, page: str | None = None
+    ) -> None:
         self._catalog = catalog
+        # Fuera de casa solo se contacta con la lista fija y con la página de la persona.
+        self._destinations = {*FIXED_DESTINATIONS, page}
         self._run_numbers = count(1)
         self._fact_numbers = count(1)
 
@@ -112,13 +117,16 @@ class Registry:
     def _check(
         self, tool: str, agent: str, params: dict[str, Any]
     ) -> tuple[ToolSpec, dict[str, Any]]:
-        """Las tres preguntas antes de ejecutar nada."""
+        """Las cuatro preguntas antes de ejecutar nada."""
         spec = self._catalog.get(tool)
         if spec is None:
             raise ToolRejected(f"la herramienta {tool!r} no está en el catálogo")
         if agent not in spec.allowed_agents:
             raise ToolRejected(f"el agente {agent!r} no puede usar {tool}")
         try:
-            return spec, spec.params.model_validate(params).model_dump(mode="json")
+            clean = spec.params.model_validate(params).model_dump(mode="json")
         except ValidationError as error:
             raise ToolRejected(f"parámetros incorrectos para {tool}") from error
+        if spec.target and clean[spec.target] not in self._destinations:
+            raise ToolRejected(f"{tool} no puede contactar con {clean[spec.target]!r}")
+        return spec, clean

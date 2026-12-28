@@ -10,6 +10,7 @@ import webview
 
 from .events import Event
 from .runner import Runner
+from .tools.page import PageError
 
 
 class Bridge:
@@ -34,6 +35,10 @@ class Bridge:
         self._closing = True
         self._runner.cancel_all()
 
+    def _wait_end(self) -> None:
+        """Con la ventana ya cerrada, da tiempo a cerrar las consultas a medias."""
+        self._runner.wait_all(seconds=3)
+
     def _set_maximized(self, maximized: bool) -> None:
         # Se puede maximizar sin usar el botón (arrastrando, o con Windows + flecha),
         # así que se avisa a la página para que cambie el dibujo.
@@ -56,9 +61,15 @@ class Bridge:
 
     # --- Investigaciones ---
 
-    def start_investigation(self, description: str, scenario: str) -> str:
-        """Empieza y devuelve el identificador al momento, sin esperar al resultado."""
-        return self._runner.start(description, scenario)
+    def start_investigation(self, description: str, incident: str, page: str) -> dict[str, str]:
+        """Empieza y devuelve {"id": ...} al momento, sin esperar al resultado.
+
+        page es la página que ha escrito la persona. Si no vale, devuelve {"error": ...}.
+        """
+        try:
+            return {"id": self._runner.start(description, incident, page)}
+        except PageError as error:
+            return {"error": str(error)}
 
     def cancel_investigation(self, id: str) -> None:
         self._runner.cancel(id)

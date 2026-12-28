@@ -35,12 +35,29 @@ function crearDiagnostico() {
           <textarea id="descripcion" maxlength="300" placeholder="Ejemplo: el equipo va muy lento al abrir aplicaciones..."></textarea>
           <small id="contador">0 / 300</small>
         </div>
+        <div class="campo-pagina" id="campo-pagina">
+          <label for="pagina"><b>¿Falla alguna página en concreto?</b> Opcional</label>
+          <input type="text" id="pagina" maxlength="300" placeholder="www.ejemplo.com" autocomplete="off" spellcheck="false">
+        </div>
+        <p class="nota">${icono('info')}<span id="aviso-datos"></span></p>
         <div class="acciones">
           <button class="boton" data-ir="inicio">Cancelar</button>
           <button class="boton principal mayusculas" data-ir="analisis">${icono('iniciar')}Iniciar diagnóstico</button>
         </div>
       </div>
     </div>`;
+}
+
+/* ---------- Qué se va a leer y con quién se va a contactar ---------- */
+const DESTINOS = '1.1.1.1, 8.8.8.8, www.microsoft.com y www.google.com';
+
+function mostrarQueSeLee() {
+  const real = leeElEquipo(casoElegido);
+  $('#campo-pagina').hidden = !real;
+  $('#aviso-datos').textContent = real
+    ? `Lee tu equipo sin cambiar nada. Hará pruebas con tu router, ${DESTINOS}, y con la página que escribas.`
+    : 'De momento es una demostración: los datos no son de tu equipo.';
+  if (pantallaActual === 'diagnostico') ponerSello(pantallaActual);
 }
 
 /* ---------- Elegir un tipo: marca la opción y enseña qué se va a revisar ---------- */
@@ -56,6 +73,7 @@ function elegirCaso(clave) {
     )
     .join('');
   mostrarQueSeRevisa();
+  mostrarQueSeLee();
 }
 
 // Frase de la barra negra. Ejemplo: "Rendimiento: CPU, RAM, Disco y Procesos"

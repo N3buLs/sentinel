@@ -276,7 +276,7 @@ header.con-cifras {
   gap: 0.4rem;
   padding: 0.4rem;
 }
-.sello-simulado {
+.sello {
   font-size: 1.6rem;
   white-space: nowrap;
   border: 1px solid #d9a441;
@@ -285,7 +285,12 @@ header.con-cifras {
   border-radius: 9rem;
   padding: 0.4rem 1.3rem;
 }
-.en-aplicacion .sello-simulado {
+.sello.real {
+  border-color: var(--lima-borde);
+  background: var(--lima-fondo);
+  color: #2f3d00;
+}
+.en-aplicacion .sello {
   margin-right: 1.2rem;
 }
 .ventana button {

@@ -95,7 +95,7 @@ const tarjetaGeneral = () =>
 const tarjetaAcercaDe = () =>
   tarjetaAjustes(1, 'info', 'Acerca de', 'Estado de la aplicación y repositorio.', [
     filaAjuste('cubo', 'Versión', valorFijo('En desarrollo')),
-    filaAjuste('documento', 'Datos', valorFijo('Simulados')),
+    filaAjuste('documento', 'Datos', valorFijo(leeElEquipo('conectividad') ? 'Conectividad, reales' : 'Simulados')),
     filaAjuste(
       'github',
       'Repositorio',
@@ -108,7 +108,7 @@ const CIFRAS_CONFIGURACION = [
   ['pantalla', 'SENTINEL', 'En desarrollo'],
   ['capas', 'Agentes', 'Sistema, Eventos, Red'],
   ['lupa', 'Diagnósticos', '2 disponibles'],
-  ['documento', 'Datos', 'Simulados'],
+  ['documento', 'Datos', leeElEquipo('conectividad') ? 'Conectividad, reales' : 'Simulados'],
 ];
 
 let rehacerAjustes = true;

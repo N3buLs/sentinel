@@ -81,6 +81,8 @@ def main() -> None:
     # Permite exportar informes: siempre pregunta dónde guardarlos.
     webview.settings["ALLOW_DOWNLOADS"] = True
 
-    create_window(Bridge())
+    bridge = Bridge()
+    create_window(bridge)
     # private_mode=False: recuerda los ajustes al cerrar y volver a abrir.
     webview.start(private_mode=False, storage_path=str(USER_DATA), icon=str(ICON))
+    bridge._wait_end()

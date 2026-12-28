@@ -6,10 +6,28 @@ El motor (sentinel/evidence) junta las señales y decide; aquí no se decide nad
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from ..domain import Fact, Limitation, Metric, Severity
+
+
+# --- Lo que hay que consultar ---
+
+@dataclass(frozen=True)
+class Request:
+    """Una consulta: la herramienta y sus datos."""
+
+    tool: str
+    params: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Work:
+    """El trabajo de un agente. Las consultas de un mismo grupo se hacen a la vez."""
+
+    task: str  # lo que dice la pantalla mientras trabaja
+    groups: tuple[tuple[Request, ...], ...]
 
 
 # --- Lo que se sabe ---

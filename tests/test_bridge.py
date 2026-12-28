@@ -88,7 +88,7 @@ def test_maximize_button_alternates(bridge, window):
 
 
 def test_events_reach_the_page_as_data(bridge, window):
-    id = bridge.start_investigation("No tengo internet", "dns")
+    id = bridge.start_investigation("Va lento", "performance", "")["id"]
     bridge.cancel_investigation(id)
     # Se espera a que el hilo cuente que ha terminado.
     deadline = time.monotonic() + 5
@@ -102,8 +102,14 @@ def test_events_reach_the_page_as_data(bridge, window):
     assert bridge.get_investigation(id)["status"] == "cancelled"
 
 
+def test_a_bad_page_is_explained(bridge, window):
+    answer = bridge.start_investigation("No tengo internet", "connectivity", "router.local")
+    assert answer == {"error": "Escribe una página de internet, como www.ejemplo.com"}
+    assert window.calls == []
+
+
 def test_closing_the_window_cancels_the_investigation(bridge, window):
-    id = bridge.start_investigation("No tengo internet", "dns")
+    id = bridge.start_investigation("Va lento", "performance", "")["id"]
     window.events.closing.fire()
     deadline = time.monotonic() + 5
     while not bridge.get_events(id, 0) or bridge.get_events(id, 0)[-1]["type"] != "investigation.cancelled":

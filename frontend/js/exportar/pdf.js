@@ -30,7 +30,7 @@ function lineasPdf(registro, soloResumen) {
 
   escribir('SENTINEL  ' + idInforme(registro), 20, true, 0);
   escribir(registro.titulo, 14, true, 8);
-  escribir('Datos simulados.', 10, false, 4);
+  escribir(textoOrigen(registro.real) + '.', 10, false, 4);
   apartadosInforme(registro, soloResumen).forEach(([titulo, textos]) => {
     escribir(titulo, 13, true, 14);
     textos.forEach((texto) => escribir((textos.length > 1 ? '- ' : '') + texto, 11, false, 3));

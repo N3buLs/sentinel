@@ -42,7 +42,7 @@ function crearHtml(registro) {
 <body>
 <h1>${idInforme(registro)}</h1>
 <p><b>${escapar(registro.titulo)}</b></p>
-<p>Datos simulados.</p>
+<p>${textoOrigen(registro.real)}.</p>
 ${apartados.join('\n')}
 </body>
 </html>`;
@@ -50,7 +50,7 @@ ${apartados.join('\n')}
 
 /* ---------- Copiar un resumen para compartirlo ---------- */
 async function compartirInforme(registro) {
-  const texto = `${idInforme(registro)}: ${registro.titulo}. ${resumenLargo(registro)} Gravedad: ${GRAVEDADES[registro.gravedad]}. (Datos simulados)`;
+  const texto = `${idInforme(registro)}: ${registro.titulo}. ${resumenLargo(registro)} Gravedad: ${GRAVEDADES[registro.gravedad]}. (${textoOrigen(registro.real)})`;
   try {
     await navigator.clipboard.writeText(texto);
     mostrarAviso('Resumen copiado. Pégalo donde quieras compartirlo');
@@ -66,6 +66,7 @@ function exportarInforme(registro, formato) {
 
   const id = idInforme(registro);
   let contenido, nombre;
+  let real = registro.real;
   if (formato === 'html') {
     contenido = new Blob([crearHtml(registro)], { type: 'text/html' });
     nombre = id + '.html';
@@ -79,6 +80,7 @@ function exportarInforme(registro, formato) {
         [idInforme(r) + '.pdf', crearPdf(r)],
       ]),
     );
+    real = elegidos.every((r) => r.real);
     nombre = elegidos.length > 1 ? `sentinel-${elegidos.length}-informes.zip` : id + '.zip';
   } else {
     const corto = formato === 'corto';
@@ -86,7 +88,7 @@ function exportarInforme(registro, formato) {
     nombre = id + (corto ? '-resumen' : '') + '.pdf';
   }
   descargar(contenido, nombre);
-  mostrarAviso(nombre + ' exportado (datos simulados)');
+  mostrarAviso(`${nombre} exportado${real ? '' : ' (con datos simulados)'}`);
 }
 
 /* ---------- Exportar desde Resultado, en Markdown ---------- */
@@ -107,7 +109,7 @@ function exportarResultado({ investigacion, fecha }) {
     const contenido = textos.length > 1 ? textos.map((t) => '- ' + t).join('\n') : textos[0];
     return `## ${titulo}\n\n${contenido}`;
   });
-  const markdown = `# Informe de diagnóstico SENTINEL\n\n> Datos simulados. ${fecha}\n\n${apartados.join('\n\n')}\n`;
+  const markdown = `# Informe de diagnóstico SENTINEL\n\n> ${textoOrigen(esReal(investigacion))}. ${fecha}\n\n${apartados.join('\n\n')}\n`;
   descargar(new Blob([markdown], { type: 'text/markdown' }), 'informe-sentinel.md');
-  mostrarAviso('Informe exportado (datos simulados)');
+  mostrarAviso(`Informe exportado${esReal(investigacion) ? '' : ' (con datos simulados)'}`);
 }

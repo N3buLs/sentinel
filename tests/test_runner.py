@@ -1,11 +1,14 @@
-"""Tests de los escenarios, los eventos y la ejecución en segundo plano."""
+"""Tests de los escenarios, los eventos y la ejecución en segundo plano.
+
+Usan escenarios de prueba. Las consultas reales se prueban en test_real.py.
+"""
 
 import threading
 from datetime import UTC, datetime
 
 import pytest
 
-from sentinel import runner, web_demo
+from sentinel import jobs, runner, web_demo
 from sentinel.domain import InvestigationStatus, ResponseLevel, Source
 from sentinel.events import EventType
 from sentinel.runner import Runner
@@ -73,7 +76,7 @@ def use_scenario(monkeypatch):
     """Cambia el escenario por uno de prueba y quita las esperas del final."""
     def use(value):
         monkeypatch.setattr(runner, "load_scenario", lambda name: value)
-        monkeypatch.setattr(runner, "PHASE_SECONDS", 0)
+        monkeypatch.setattr(jobs, "SIMULATED_PHASE_SECONDS", 0)
     return use
 
 
@@ -136,7 +139,7 @@ def test_only_known_scenarios_can_be_loaded(name):
 
 def test_complete_investigation(listener, use_scenario):
     use_scenario(scenario())
-    id = Runner(listener).start("Prueba", "prueba")
+    id = Runner(listener).start("Prueba", "performance")
     listener.wait_end()
 
     events = listener.events
@@ -155,7 +158,7 @@ def test_complete_investigation(listener, use_scenario):
 def test_facts_and_result_reach_the_page(listener, use_scenario):
     use_scenario(scenario())
     investigations = Runner(listener)
-    id = investigations.start("No tengo internet", "prueba")
+    id = investigations.start("No tengo internet", "performance")
     listener.wait_end()
 
     result = investigations.investigation(id)
@@ -172,13 +175,13 @@ def test_facts_and_result_reach_the_page(listener, use_scenario):
 def test_description_is_checked_before_starting(listener, use_scenario, description):
     use_scenario(scenario())
     with pytest.raises(ValueError, match="description"):
-        Runner(listener).start(description, "prueba")
+        Runner(listener).start(description, "performance")
     assert listener.events == []
 
 
 def test_agents_work_at_the_same_time(listener, use_scenario):
     use_scenario(scenario(duration_ms=30))
-    Runner(listener).start("Prueba", "prueba")
+    Runner(listener).start("Prueba", "performance")
     listener.wait_end()
     # Los dos empiezan antes de que ninguno termine su primera consulta.
     types = [event.type for event in listener.events]
@@ -189,7 +192,7 @@ def test_agents_work_at_the_same_time(listener, use_scenario):
 def test_lost_events_can_be_recovered(listener, use_scenario):
     use_scenario(scenario())
     investigations = Runner(listener)
-    id = investigations.start("Prueba", "prueba")
+    id = investigations.start("Prueba", "performance")
     listener.wait_end()
     assert investigations.events(id, 3) == listener.events[3:]
 
@@ -199,7 +202,7 @@ def test_lost_events_can_be_recovered(listener, use_scenario):
 def test_cancel_stops_the_investigation(listener, use_scenario):
     use_scenario(scenario(duration_ms=60_000))
     investigations = Runner(listener)
-    id = investigations.start("Prueba", "prueba")
+    id = investigations.start("Prueba", "performance")
     assert investigations.investigation(id).status is InvestigationStatus.RUNNING
     investigations.cancel(id)
     listener.wait_end()
@@ -213,8 +216,8 @@ def test_cancel_stops_the_investigation(listener, use_scenario):
 def test_starting_another_cancels_the_previous(listener, use_scenario):
     use_scenario(scenario(duration_ms=60_000))
     investigations = Runner(listener)
-    first = investigations.start("Prueba", "prueba")
-    second = investigations.start("Prueba", "prueba")
+    first = investigations.start("Prueba", "performance")
+    second = investigations.start("Prueba", "performance")
     listener.wait_end()
     assert first != second
     cancelled = [e for e in listener.events if e.type is EventType.INVESTIGATION_CANCELLED]
@@ -224,13 +227,13 @@ def test_starting_another_cancels_the_previous(listener, use_scenario):
 
 
 def test_a_failure_is_reported(listener, use_scenario, monkeypatch):
-    async def broken(self, agent, task):
+    async def broken(self, agent, report):
         raise OSError("fallo de prueba")
 
     use_scenario(scenario())
-    monkeypatch.setattr(runner._Run, "_run_agent", broken)
+    monkeypatch.setattr(jobs.SimulatedJob, "run_agent", broken)
     investigations = Runner(listener)
-    id = investigations.start("Prueba", "prueba")
+    id = investigations.start("Prueba", "performance")
     listener.wait_end()
     assert investigations.investigation(id).status is InvestigationStatus.FAILED
     last = listener.events[-1]

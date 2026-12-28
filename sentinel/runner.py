@@ -1,7 +1,6 @@
 """Ejecuta las investigaciones en segundo plano, para que la ventana no se congele.
 
-De momento reproduce un escenario simulado. Los agentes reales llegan en la FASE 3
-y mandarán estos mismos eventos.
+Conectividad lee el equipo de verdad. Rendimiento todavía repite un escenario simulado.
 """
 
 import asyncio
@@ -11,15 +10,20 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from itertools import count
 
-from .domain import Investigation, InvestigationStatus
+from .domain import IncidentType, Investigation, InvestigationStatus
 from .events import Event, EventLog, EventType
-from .scenarios import Scenario, load_scenario
+from .incidents import PLANS
+from .jobs import Job, RealJob, SimulatedJob
+from .scenarios import load_scenario
+from .tools.page import clean_page
 
 logger = logging.getLogger(__name__)
 
-# Lo que se hace después de consultar, en orden, y lo que dura cada parte en la simulación.
+# Lo que se hace después de consultar, en orden.
 FINAL_PHASES = ("correlating", "evaluating", "reporting")
-PHASE_SECONDS = 1.3
+
+# Lo que todavía no lee el equipo, con el escenario que se enseña mientras tanto.
+SIMULATED = {IncidentType.PERFORMANCE: "cpu"}
 
 
 # --- Una investigación ---
@@ -27,18 +31,15 @@ PHASE_SECONDS = 1.3
 class _Run:
     """Una investigación con su propio hilo."""
 
-    def __init__(
-        self, id: str, description: str, scenario: Scenario, listener: Callable[[Event], None]
-    ) -> None:
-        self.log = EventLog(id, listener)
-        self._scenario = scenario
-        # El escenario ya trae el final. Hasta que acabe solo se enseña que está en marcha.
-        self._result = scenario.investigate(id, description, datetime.now(UTC))
-        self.investigation = self._without_result(InvestigationStatus.RUNNING)
+    def __init__(self, job: Job, listener: Callable[[Event], None]) -> None:
+        self.log = EventLog(job.id, listener)
+        self._job = job
+        self.investigation = job.without_result(InvestigationStatus.RUNNING)
         self._loop = asyncio.new_event_loop()
         self._task = self._loop.create_task(self._investigate())
         # daemon: si se cierra la aplicación, este hilo no la deja abierta.
-        threading.Thread(target=self._work, name=id, daemon=True).start()
+        self._thread = threading.Thread(target=self._work, name=job.id, daemon=True)
+        self._thread.start()
 
     def cancel(self) -> None:
         try:
@@ -46,72 +47,46 @@ class _Run:
         except RuntimeError:
             pass  # ya había terminado
 
-    def _without_result(
-        self, status: InvestigationStatus, finished_at: datetime | None = None
-    ) -> Investigation:
-        """La investigación con otro estado y sin nada de lo que no se ha llegado a ver."""
-        known = {"id", "description", "incident_type", "mode", "source", "started_at"}
-        data = self._result.model_dump(include=known)
-        return Investigation(**data, status=status, finished_at=finished_at)
+    def wait(self, seconds: float) -> None:
+        self._thread.join(seconds)
 
     def _work(self) -> None:
         """Lo que hace el hilo: investigar y contar siempre cómo ha acabado."""
         # La investigación se guarda antes de avisar: la página la pide al recibir el aviso.
         try:
-            self._loop.run_until_complete(self._task)
+            self.investigation = self._loop.run_until_complete(self._task)
         except asyncio.CancelledError:
-            self.investigation = self._without_result(
-                InvestigationStatus.CANCELLED, datetime.now(UTC)
-            )
+            self._stop_without_result(InvestigationStatus.CANCELLED)
             self.log.add(EventType.INVESTIGATION_CANCELLED)
         except Exception:
             # El detalle del error va al registro; a la página solo le llega que ha fallado.
             logger.exception("La investigación ha fallado")
-            self.investigation = self._without_result(
-                InvestigationStatus.FAILED, datetime.now(UTC)
-            )
+            self._stop_without_result(InvestigationStatus.FAILED)
             self.log.add(EventType.INVESTIGATION_FAILED)
         else:
-            self.investigation = self._result.model_copy(
-                update={"finished_at": datetime.now(UTC)}
-            )
             self.log.add(EventType.INVESTIGATION_FINISHED)
         finally:
             self._loop.close()
 
-    async def _investigate(self) -> None:
-        agents = self._scenario.agents
+    def _stop_without_result(self, status: InvestigationStatus) -> None:
+        self.investigation = self._job.without_result(status, datetime.now(UTC))
+
+    async def _investigate(self) -> Investigation:
         # La página necesita saber cuántas consultas hay para calcular el progreso.
-        self.log.add(
-            EventType.INVESTIGATION_STARTED,
-            tools={agent: len(plan.steps) for agent, plan in agents.items()},
-        )
+        self.log.add(EventType.INVESTIGATION_STARTED, tools=self._job.totals)
         # Los agentes trabajan a la vez. Si uno falla, se paran los demás.
         async with asyncio.TaskGroup() as group:
-            for agent, plan in agents.items():
-                group.create_task(self._run_agent(agent, plan.task))
+            for agent, task in self._job.tasks.items():
+                group.create_task(self._run_agent(agent, task))
 
         for phase in FINAL_PHASES:
             self.log.add(EventType.INVESTIGATION_PHASE, phase=phase)
-            await asyncio.sleep(PHASE_SECONDS)
+            await asyncio.sleep(self._job.phase_seconds)
+        return self._job.finish(datetime.now(UTC))
 
     async def _run_agent(self, agent: str, task: str) -> None:
         self.log.add(EventType.AGENT_STARTED, agent, task=task)
-        for run in self._result.runs:
-            if run.agent != agent:
-                continue
-            self.log.add(EventType.TOOL_STARTED, agent, tool=run.tool)
-            await asyncio.sleep(run.duration_ms / 1000)
-            self.log.add(
-                EventType.TOOL_FINISHED,
-                agent,
-                tool=run.tool,
-                status=run.status,
-                duration_ms=run.duration_ms,
-            )
-            for fact in self._result.facts:
-                if fact.run_id == run.id:
-                    self.log.add(EventType.EVIDENCE_ADDED, agent, fact=fact.model_dump(mode="json"))
+        await self._job.run_agent(agent, self.log.add)
         self.log.add(EventType.AGENT_FINISHED, agent)
 
 
@@ -125,11 +100,17 @@ class Runner:
         self._runs: dict[str, _Run] = {}
         self._numbers = count(1)
 
-    def start(self, description: str, scenario_name: str) -> str:
-        scenario = load_scenario(scenario_name)
-        self.cancel_all()
+    def start(self, description: str, incident: str, page: str = "") -> str:
+        incident_type = IncidentType(incident)
+        now = datetime.now(UTC)
         id = f"INV-{next(self._numbers):04d}"
-        self._runs[id] = _Run(id, description, scenario, self._listener)
+        # La página y el escenario se comprueban antes de parar la anterior.
+        if incident_type in PLANS:
+            job = RealJob(id, description, incident_type, now, clean_page(page))
+        else:
+            job = SimulatedJob(id, description, load_scenario(SIMULATED[incident_type]), now)
+        self.cancel_all()
+        self._runs[id] = _Run(job, self._listener)
         return id
 
     def cancel(self, id: str) -> None:
@@ -138,6 +119,11 @@ class Runner:
     def cancel_all(self) -> None:
         for run in self._runs.values():
             run.cancel()
+
+    def wait_all(self, seconds: float) -> None:
+        """Espera a que se cierren las consultas ya canceladas."""
+        for run in self._runs.values():
+            run.wait(seconds)
 
     def events(self, id: str, since: int) -> list[Event]:
         return self._find(id).log.since(since)

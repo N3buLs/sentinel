@@ -8,7 +8,8 @@ import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from .runner import FINAL_PHASES, PHASE_SECONDS
+from .jobs import SIMULATED_PHASE_SECONDS
+from .runner import FINAL_PHASES
 from .scenarios import FOLDER, load_scenario
 
 TARGET = Path(__file__).resolve().parent.parent / "frontend" / "js" / "datos" / "ejemplos.js"
@@ -37,7 +38,7 @@ def build() -> str:
         scenario = load_scenario(name)
         # El nombre del escenario hace de identificador: #/resultado/dns
         investigation = scenario.investigate(name, "Ejemplo", STARTED_AT)
-        final_phases = timedelta(seconds=len(FINAL_PHASES) * PHASE_SECONDS)
+        final_phases = timedelta(seconds=len(FINAL_PHASES) * SIMULATED_PHASE_SECONDS)
         investigation = investigation.model_copy(
             update={"finished_at": investigation.finished_at + final_phases}
         )
