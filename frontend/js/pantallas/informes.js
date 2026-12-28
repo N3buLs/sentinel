@@ -140,7 +140,7 @@ function crearFila(registro, i) {
     <input type="checkbox" data-marcar="${registro.numero}" ${marcado ? 'checked' : ''} aria-label="Seleccionar ${idInforme(registro)}">
     <button class="informe-boton" data-ver-informe aria-pressed="${elegido}">
       ${icono('informe', 'icono-informe')}
-      <span class="texto-doble"><b>${idInforme(registro)}</b><small>${registro.titulo}</small></span>
+      <span class="texto-doble"><b>${idInforme(registro)}</b><small>${escapar(registro.titulo)}</small></span>
       <span class="informe-tipo">${icono(iconoTipo(registro))}${tipoInforme(registro)}</span>
       ${etiquetaEstado(registro)}
       <time>${textoDia(registro.hace)}, ${registro.hora}</time>
@@ -203,8 +203,8 @@ const tablaDatos = (registro) =>
 
 const contenidoPestana = (registro) =>
   [
-    `<p>${resumenLargo(registro)}</p>`,
-    `<p><b>${registro.titulo}.</b> ${registro.resumen}</p>`,
+    `<p>${escapar(resumenLargo(registro))}</p>`,
+    `<p><b>${escapar(registro.titulo)}.</b> ${escapar(registro.resumen)}</p>`,
     lineasEvidencia(registro.evidencias),
     tablaDatos(registro),
   ][estadoInformes.pestana];
@@ -225,7 +225,7 @@ function pintarDetalle() {
       ${icono('informe', 'icono-informe')}
       <div>
         <h2>${idInforme(registro)}</h2>
-        <p>${registro.titulo}</p>
+        <p>${escapar(registro.titulo)}</p>
         <p class="detalle-fecha">${icono('calendario')}${textoDia(registro.hace)}, ${registro.hora}<i></i>${icono(iconoTipo(registro))}${tipoInforme(registro)}</p>
       </div>
       ${etiquetaEstado(registro)}

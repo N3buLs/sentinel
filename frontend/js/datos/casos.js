@@ -3,15 +3,17 @@
    ------------------------------------------------------------
    Cada tipo tiene:
      icono, nombre, descripcion -> cómo se ve en la lista
+     clave                      -> cómo lo llama Python
      componentes                -> qué partes del equipo se revisan
-     ejemplos                   -> los análisis simulados que tiene,
-                                   en el orden en que salen (ejemplos.js)
+     ejemplos                   -> sus averías simuladas (scenarios/),
+                                   en el orden en que salen
 
    Los que llevan "proximamente" se ven, pero no se pueden elegir.
    ============================================================ */
 const CASOS = {
   // ---------- Disponibles ----------
   rendimiento: {
+    clave: 'performance',
     icono: 'pantalla',
     nombre: 'Rendimiento',
     descripcion: 'El equipo va lento',
@@ -24,6 +26,7 @@ const CASOS = {
     ejemplos: ['cpu'],
   },
   conectividad: {
+    clave: 'connectivity',
     icono: 'wifi',
     nombre: 'Conectividad',
     descripcion: 'Problemas de red o internet',
@@ -33,7 +36,7 @@ const CASOS = {
       { icono: 'lupa', nombre: 'DNS' },
       { icono: 'lista', nombre: 'Eventos' },
     ],
-    ejemplos: ['dns', 'proveedor', 'correcto'],
+    ejemplos: ['dns', 'wifi', 'proveedor', 'correcto'],
   },
 
   // ---------- Más adelante ----------

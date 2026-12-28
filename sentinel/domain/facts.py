@@ -1,7 +1,7 @@
 """Lo que se ha leído del equipo: consultas, hechos y limitaciones."""
 
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 # AwareDatetime: fecha con zona horaria. Sin ella no se podrían ordenar bien los eventos.
 from pydantic import AwareDatetime, Field
@@ -43,20 +43,35 @@ class ToolRun(Strict):
     duration_ms: int = Field(ge=0)
 
 
-class Fact(Strict):
-    """Hecho comprobado: siempre apunta a la consulta que lo leyó."""
+class FactContent(Strict):
+    """Lo que dice un hecho: el dato para el programa y su texto para la persona."""
 
     id: str
-    run_id: str
+
+    # Para el programa
     kind: str     # tipo de dato: "dns.resolution", "service.state"...
     subject: str  # de qué habla: un adaptador, un servicio...
     data: dict[str, Any]
+
+    # Para la pantalla
+    category: Literal["metric", "process", "event", "configuration", "network"]
+    label: str              # qué se ha mirado: "Router"
+    text: str               # qué se ha visto: "El router responde en 3 ms"
+    read_from: str          # dónde se ha leído: "Prueba de conexión"
+    relevant: bool = False  # se sale de lo normal
+
+
+class Fact(FactContent):
+    """Hecho comprobado: siempre apunta a la consulta que lo leyó."""
+
+    run_id: str
     observed_at: AwareDatetime                 # cuándo se leyó
     occurred_at: AwareDatetime | None = None   # cuándo pasó (solo en eventos)
 
 
 class Limitation(Strict):
-    """Algo que no se pudo comprobar, y por qué."""
+    """Algo que no se sabe o no se pudo comprobar, y por qué."""
 
-    run_id: str
+    subject: str  # "El motivo del fallo", "El momento del fallo"...
     reason: str
+    run_id: str | None = None  # la consulta que falló, si fue por eso

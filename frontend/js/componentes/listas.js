@@ -15,7 +15,7 @@ const lineasEvidencia = (evidencias) =>
   evidencias
     .map(
       (evidencia, i) =>
-        `<p class="linea-evidencia" style="--orden:${i}">${icono(evidencia.icono)}${evidencia.texto}</p>`,
+        `<p class="linea-evidencia" style="--orden:${i}">${icono(evidencia.icono)}${escapar(evidencia.texto)}</p>`,
     )
     .join('');
 

@@ -5,38 +5,45 @@
    este archivo manda los mismos eventos que mandaría Python,
    con los datos de ejemplos.js.
    ============================================================ */
-const MS_CONSULTA = 1300; // lo que dura cada consulta
-const MS_FASE = 1300; // y cada una de las tres últimas fases
+const MS_FASE = 1300; // lo que dura cada una de las tres últimas fases
 
 /* ---------- Empezar. Devuelve una función para cancelarlo ---------- */
-function analizarEnNavegador(ejemplo, alRecibir) {
-  const { agentes } = EJEMPLOS[ejemplo];
+function analizarEnNavegador({ texto, ejemplo }, { alRecibir, alTerminar }) {
+  const { tareas, investigacion } = EJEMPLOS[ejemplo];
+  const { runs, facts } = investigacion;
+  const consultasDe = (agente) => runs.filter((consulta) => consulta.agent === agente);
   const relojes = [];
   const enviar = (ms, type, agent, data = {}) =>
     relojes.push(setTimeout(() => alRecibir({ type, agent, data }), ms));
 
   enviar(0, 'investigation.started', null, {
-    tools: Object.fromEntries(agentes.map((a) => [a.clave, a.comprobaciones.length])),
+    tools: Object.fromEntries(
+      Object.keys(tareas).map((agente) => [agente, consultasDe(agente).length]),
+    ),
   });
 
   // los agentes trabajan a la vez, y cada uno hace sus consultas en orden
   let fin = 0;
-  agentes.forEach(({ clave, comprobaciones }) => {
-    enviar(0, 'agent.started', clave);
-    comprobaciones.forEach((_, i) => {
-      enviar((i + 1) * MS_CONSULTA, 'tool.finished', clave);
-      enviar((i + 1) * MS_CONSULTA, 'evidence.added', clave);
+  Object.entries(tareas).forEach(([agente, task]) => {
+    enviar(0, 'agent.started', agente, { task });
+    let ms = 0;
+    consultasDe(agente).forEach((consulta) => {
+      ms += consulta.duration_ms;
+      enviar(ms, 'tool.finished', agente);
+      facts
+        .filter((hecho) => hecho.run_id === consulta.id)
+        .forEach((fact) => enviar(ms, 'evidence.added', agente, { fact }));
     });
-    const suFin = comprobaciones.length * MS_CONSULTA;
-    enviar(suFin, 'agent.finished', clave);
-    fin = Math.max(fin, suFin);
+    enviar(ms, 'agent.finished', agente);
+    fin = Math.max(fin, ms);
   });
 
   ['correlating', 'evaluating', 'reporting'].forEach((phase, i) =>
     enviar(fin + i * MS_FASE, 'investigation.phase', null, { phase }),
   );
   const total = fin + 3 * MS_FASE;
-  enviar(total, 'investigation.finished', null, { duration_ms: total });
+  enviar(total, 'investigation.finished');
+  relojes.push(setTimeout(() => alTerminar({ ...investigacion, description: texto }), total));
 
   return () => relojes.forEach(clearTimeout);
 }

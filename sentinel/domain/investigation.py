@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable
 from enum import StrEnum
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import AwareDatetime, Field, model_validator
 
@@ -46,17 +46,44 @@ class AnalysisMode(StrEnum):
     LOCAL_AI = "local_ai"
 
 
+class Severity(StrEnum):
+    """Cuánto afecta el problema a la persona."""
+
+    LOW = "low"
+    MODERATE = "moderate"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
 # --- Diagnóstico ---
+
+class Metric(Strict):
+    """Una cifra destacada de la causa: "Espera del DNS: 4 s"."""
+
+    kind: Literal["cpu", "impact", "signal", "time"]
+    name: str
+    value: str
+
 
 class Diagnosis(Strict):
     """Respuesta final. La escribe el motor de evidencias, nunca la IA."""
 
     level: ResponseLevel
+    title: str
     summary: str
-    hypothesis_ids: list[str] = Field(default_factory=list)  # solo en los niveles 1 y 2
-    fault_area: str | None = None                            # nivel 3: "router", "proveedor"...
-    ruled_out: list[str] = Field(default_factory=list)       # lo que se ha visto que está bien
-    next_steps: list[str] = Field(default_factory=list)
+    next_steps: list[str] = Field(min_length=1)         # qué puede hacer la persona
+    ruled_out: list[str] = Field(default_factory=list)  # hechos que demuestran lo que está bien
+
+    # Niveles 1, 2 y 3: hay un problema
+    severity: Severity | None = None
+    severity_reason: str | None = None
+    fault_area: str | None = None  # solo en el nivel 3: "router", "proveedor"...
+
+    # Niveles 1 y 2: además se conoce una causa
+    hypothesis_ids: list[str] = Field(default_factory=list)
+    detail: str | None = None
+    proof: str | None = None       # solo en el nivel 1: la prueba que lo demuestra
+    metrics: list[Metric] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _level_has_its_data(self) -> Self:
@@ -69,10 +96,19 @@ class Diagnosis(Strict):
             raise ValueError("los niveles 1 y 2 tienen que citar una hipótesis")
         if not names_cause and self.hypothesis_ids:
             raise ValueError("los niveles 3 y 4 no pueden citar una causa")
+        if names_cause and not self.detail:
+            raise ValueError("los niveles 1 y 2 tienen que explicar la causa")
+        if self.level is ResponseLevel.CONFIRMED_CAUSE and not self.proof:
+            raise ValueError("el nivel 1 tiene que decir qué prueba lo demuestra")
         if self.level is ResponseLevel.FAULT_AREA and not self.fault_area:
             raise ValueError("el nivel 3 tiene que decir la zona del fallo")
-        if self.level is ResponseLevel.RULED_OUT and not self.next_steps:
-            raise ValueError("el nivel 4 tiene que decir el siguiente paso")
+
+        # Sin avería no hay gravedad; con avería hay que decirla y explicarla.
+        if self.level is ResponseLevel.RULED_OUT:
+            if self.severity:
+                raise ValueError("el nivel 4 no puede tener gravedad")
+        elif not (self.severity and self.severity_reason):
+            raise ValueError("los niveles 1, 2 y 3 tienen que explicar la gravedad")
         return self
 
 
@@ -93,7 +129,7 @@ class Investigation(Strict):
     """Agrupa todo lo de un caso y comprueba que las piezas encajan entre sí."""
 
     id: str
-    description: str  # lo que ha escrito el usuario
+    description: str = Field(min_length=1, max_length=300)  # lo que ha escrito el usuario
     incident_type: IncidentType
     status: InvestigationStatus
     mode: AnalysisMode
@@ -119,7 +155,11 @@ class Investigation(Strict):
 
         links = [link.fact_id for h in self.hypotheses for link in h.links]
         _check_known("consulta de un hecho", (f.run_id for f in self.facts), runs)
-        _check_known("consulta de una limitación", (x.run_id for x in self.limitations), runs)
+        _check_known(
+            "consulta de una limitación",
+            (x.run_id for x in self.limitations if x.run_id),
+            runs,
+        )
         _check_known("hecho de una evidencia", links, facts)
         _check_known(
             "hipótesis de una prueba pendiente",
@@ -128,6 +168,7 @@ class Investigation(Strict):
         )
         if self.diagnosis:
             _check_known("hipótesis del diagnóstico", self.diagnosis.hypothesis_ids, hypotheses)
+            _check_known("hecho descartado", self.diagnosis.ruled_out, facts)
         return self
 
     @model_validator(mode="after")
@@ -162,4 +203,9 @@ class Investigation(Strict):
             status is not HypothesisStatus.SUPPORTED for status in cited
         ):
             raise ValueError("el nivel 2 exige hipótesis respaldadas")
+
+        # Una causa sin confirmar siempre dice qué falta para confirmarla.
+        checked = {check.hypothesis_id for check in self.pending_checks}
+        if level is ResponseLevel.PROBABLE_CAUSE and not checked & set(self.diagnosis.hypothesis_ids):
+            raise ValueError("el nivel 2 tiene que decir qué falta para confirmar la causa")
         return self

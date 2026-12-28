@@ -37,6 +37,7 @@ class Hypothesis(Strict):
     origin: Literal["rule", "ai"]
     status: HypothesisStatus
     confidence: Literal["low", "medium", "high"]
+    confidence_reason: str
     links: list[EvidenceLink] = Field(default_factory=list)
 
     @model_validator(mode="after")

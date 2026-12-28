@@ -15,27 +15,28 @@ let pararAnalisis = null; // cancela el análisis en marcha, si hay uno
 
 const FASES_FINALES = 3; // las que van después de consultar
 
-function avanceNuevo(ejemplo) {
-  const agentes = EJEMPLOS[ejemplo].agentes.map((agente) => ({
-    ...agente,
-    estado: 'espera', // después, trabajando y terminado
-    consultas: 0,
-    totalConsultas: 0,
-    evidencias: 0,
-  }));
-  return { ejemplo, agentes, fase: 0 };
-}
+const agenteNuevo = (clave, totalConsultas) => ({
+  ...AGENTES[clave],
+  clave,
+  estado: 'espera', // después, trabajando y terminado
+  tarea: '',
+  consultas: 0,
+  totalConsultas,
+  hechos: [],
+});
 
 /* ---------- 2. Qué cambia con cada evento ---------- */
 function aplicarEvento({ type, agent, data }) {
   const agente = avance.agentes.find(({ clave }) => clave === agent);
-  if (type === 'investigation.started')
-    avance.agentes.forEach((otro) => (otro.totalConsultas = data.tools[otro.clave]));
-  else if (type === 'agent.started') {
+  if (type === 'investigation.started') {
+    avance.agentes = Object.entries(data.tools).map((datos) => agenteNuevo(...datos));
+    crearAgentes();
+  } else if (type === 'agent.started') {
     agente.estado = 'trabajando';
+    agente.tarea = data.task;
     avance.fase = 1;
   } else if (type === 'tool.finished') agente.consultas++;
-  else if (type === 'evidence.added') agente.evidencias++;
+  else if (type === 'evidence.added') agente.hechos.push(data.fact);
   else if (type === 'agent.finished') agente.estado = 'terminado';
   else if (type === 'investigation.phase')
     avance.fase = FASES.findIndex(({ clave }) => clave === data.phase);
@@ -53,7 +54,8 @@ function porcentajeTotal(terminado) {
 
 /* ---------- 3. Crear la pantalla ----------
    crearAnalisis hace la parte fija, una sola vez. prepararPantallaAnalisis
-   pone las fases y los agentes cada vez que empieza un análisis */
+   la deja como nueva en cada análisis, y crearAgentes pone los agentes
+   cuando el primer evento dice cuáles trabajan */
 function crearAnalisis() {
   $('#analisis').innerHTML = `
     <div class="investigacion">
@@ -101,14 +103,19 @@ const crearCirculo = (agente) =>
     ${icono(agente.icono)}${icono('visto', 'circulo-visto')}
   </span>`;
 
+function crearAgentes() {
+  $('#agentes').innerHTML = avance.agentes.map(crearAgente).join('');
+  $('.circulos').innerHTML = avance.agentes.map(crearCirculo).join('');
+}
+
 function prepararPantallaAnalisis() {
-  avance = avanceNuevo(ejemploQueToca(casoElegido));
+  avance = { agentes: [], fase: 0 };
   avisarMotores({ objetivo: 0, reiniciar: true });
 
   $('#fases').innerHTML = FASES.map(
     (fase) => `<li><span>${icono('visto')}</span>${fase.nombre}</li>`,
   ).join('');
-  $('#agentes').innerHTML = avance.agentes.map(crearAgente).join('');
+  $('#agentes').innerHTML = '';
   cambiarBotonDetalles(false);
 
   mostrarBarra(
@@ -126,8 +133,8 @@ function prepararPantallaAnalisis() {
     </div>`,
     `<div class="panel-agentes">
       ${icono('capas')}
-      <span>Agentes activos<b id="agentes-activos">0 / ${avance.agentes.length}</b></span>
-      <div class="circulos">${avance.agentes.map(crearCirculo).join('')}</div>
+      <span>Agentes activos<b id="agentes-activos"></b></span>
+      <div class="circulos"></div>
     </div>`,
   );
 }
@@ -169,22 +176,17 @@ function pintarAgente(agente, i) {
 
   // añade al registro las evidencias nuevas
   const registro = fila.querySelector('.registro');
-  agente.comprobaciones
-    .slice(registro.children.length, agente.evidencias)
-    .forEach(({ que, resultado, relevante }) =>
+  agente.hechos
+    .slice(registro.children.length)
+    .forEach(({ label, text, relevant }) =>
       registro.insertAdjacentHTML(
         'beforeend',
-        `<li class="${relevante ? 'relevante' : ''}">${que}: ${resultado}</li>`,
+        `<li class="${relevant ? 'relevante' : ''}">${escapar(label)}: ${escapar(text)}</li>`,
       ),
     );
 }
 
 /* ---------- 5. Pintar toda la pantalla ---------- */
-const comoReloj = (segundos) => {
-  const dosCifras = (numero) => String(numero).padStart(2, '0');
-  return dosCifras(Math.floor(segundos / 60)) + ':' + dosCifras(Math.floor(segundos % 60));
-};
-
 function pintarAnalisis(terminado) {
   const { agentes, fase } = avance;
   agentes.forEach(pintarAgente);
@@ -200,7 +202,7 @@ function pintarAnalisis(terminado) {
   );
   $('#fase-actual').textContent = FASES[fase].ahora;
   $('#fase-numero').textContent = `${fase + 1} de ${FASES.length}`;
-  $('#num-evidencias').textContent = sumar('evidencias');
+  $('#num-evidencias').textContent = agentes.flatMap(({ hechos }) => hechos).length;
   const activos = agentes.filter(({ estado }) => estado !== 'espera').length;
   $('#agentes-activos').textContent = activos + ' / ' + agentes.length;
   if (quieto) pintarGraficas();
@@ -216,7 +218,11 @@ function mostrarAnalisis() {
     250,
   );
   const analizar = enAplicacion ? analizarConPython : analizarEnNavegador;
-  pararAnalisis = analizar(avance.ejemplo, recibirAvance);
+  const peticion = {
+    texto: $('#descripcion').value.trim() || CASOS[casoElegido].descripcion,
+    ejemplo: ejemploQueToca(casoElegido),
+  };
+  pararAnalisis = analizar(peticion, { alRecibir: recibirAvance, alTerminar: recibirResultado });
 }
 
 function recibirAvance(evento) {
@@ -229,28 +235,22 @@ function recibirAvance(evento) {
   aplicarEvento(evento);
   const terminado = evento.type === 'investigation.finished';
   pintarAnalisis(terminado);
-  if (terminado) {
-    clearInterval(relojAnalisis);
-    // medio segundo para que se vea la barra llena
-    relojAnalisis = setTimeout(() => terminarAnalisis(evento.data.duration_ms), 500);
-  }
+  if (terminado) clearInterval(relojAnalisis);
 }
 
-function terminarAnalisis(milisegundos) {
-  const { ejemplo } = avance;
-  const duracion = comoReloj(milisegundos / 1000);
+function recibirResultado(investigacion) {
+  // medio segundo para que se vea la barra llena
+  relojAnalisis = setTimeout(() => terminarAnalisis(investigacion), 500);
+}
+
+function terminarAnalisis(investigacion) {
   analisisHechos[casoElegido] = (analisisHechos[casoElegido] || 0) + 1;
-  diagnosticoAbierto = {
-    ejemplo,
-    texto: $('#descripcion').value.trim() || CASOS[casoElegido].descripcion,
-    fecha: 'Ahora mismo',
-    duracion,
-  };
+  diagnosticoAbierto = { investigacion, fecha: 'Ahora mismo' };
   diagnosticos.unshift(diagnosticoAbierto);
-  guardarInvestigacion(ejemplo, duracion);
+  guardarInvestigacion(investigacion);
   escribirDescripcion('');
   // "replace" evita que el botón Atrás repita el análisis
-  location.replace('#/resultado/' + ejemplo);
+  location.replace('#/resultado/' + investigacion.id);
 }
 
 // Al cambiar de pantalla: para los relojes y, si seguía en marcha, cancela el análisis

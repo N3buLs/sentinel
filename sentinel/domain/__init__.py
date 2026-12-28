@@ -6,14 +6,16 @@ los datos que no cumplen las reglas. No dependen de ninguna otra parte del progr
 
 # Se reúnen aquí para poder escribir: from sentinel.domain import Fact
 from .evidence import EvidenceLink, Hypothesis, HypothesisStatus, PendingCheck
-from .facts import Fact, Limitation, Source, ToolRun, ToolStatus
+from .facts import Fact, FactContent, Limitation, Source, ToolRun, ToolStatus
 from .investigation import (
     AnalysisMode,
     Diagnosis,
     IncidentType,
     Investigation,
     InvestigationStatus,
+    Metric,
     ResponseLevel,
+    Severity,
 )
 
 __all__ = [
@@ -21,14 +23,17 @@ __all__ = [
     "Diagnosis",
     "EvidenceLink",
     "Fact",
+    "FactContent",
     "Hypothesis",
     "HypothesisStatus",
     "IncidentType",
     "Investigation",
     "InvestigationStatus",
     "Limitation",
+    "Metric",
     "PendingCheck",
     "ResponseLevel",
+    "Severity",
     "Source",
     "ToolRun",
     "ToolStatus",

@@ -1,0 +1,218 @@
+{
+  "incident_type": "connectivity",
+  "agents": {
+    "network": {
+      "task": "Comprobando router, salida y DNS...",
+      "steps": [
+        {
+          "tool": "net.adapters",
+          "duration_ms": 900,
+          "facts": [
+            {
+              "id": "F1",
+              "kind": "net.adapter",
+              "subject": "Wi-Fi",
+              "data": {"connected": true},
+              "category": "network",
+              "label": "Adaptador de red",
+              "text": "Wi-Fi conectado",
+              "read_from": "Adaptadores de red"
+            }
+          ]
+        },
+        {
+          "tool": "net.wifi_signal",
+          "duration_ms": 1200,
+          "facts": [
+            {
+              "id": "F2",
+              "kind": "net.wifi_signal",
+              "subject": "Wi-Fi",
+              "data": {"signal_percent": 32},
+              "category": "network",
+              "label": "Señal del Wi-Fi",
+              "text": "Señal al 32 %, por debajo de lo normal",
+              "read_from": "Estado del Wi-Fi",
+              "relevant": true
+            }
+          ]
+        },
+        {
+          "tool": "net.ip_config",
+          "duration_ms": 1000,
+          "facts": [
+            {
+              "id": "F3",
+              "kind": "net.ip_address",
+              "subject": "Wi-Fi",
+              "data": {"address": "192.168.1.34", "gateway": "192.168.1.1"},
+              "category": "network",
+              "label": "Dirección IP",
+              "text": "IP válida: 192.168.1.34",
+              "read_from": "Configuración IP"
+            }
+          ]
+        },
+        {
+          "tool": "net.ping_gateway",
+          "duration_ms": 2100,
+          "facts": [
+            {
+              "id": "F4",
+              "kind": "net.gateway_ping",
+              "subject": "192.168.1.1",
+              "data": {"replied": true, "latency_ms": 85, "lost_percent": 20},
+              "category": "network",
+              "label": "Router",
+              "text": "El router tarda 85 ms y pierde 2 de cada 10 respuestas",
+              "read_from": "Prueba de conexión",
+              "relevant": true
+            }
+          ]
+        },
+        {
+          "tool": "net.test_tcp",
+          "duration_ms": 1300,
+          "facts": [
+            {
+              "id": "F5",
+              "kind": "net.tcp_connection",
+              "subject": "Destino externo",
+              "data": {"connected": true},
+              "category": "network",
+              "label": "Salida a internet",
+              "text": "La conexión con el exterior funciona",
+              "read_from": "Prueba de conexión"
+            }
+          ]
+        },
+        {
+          "tool": "net.resolve_dns",
+          "duration_ms": 1100,
+          "facts": [
+            {
+              "id": "F6",
+              "kind": "dns.resolution",
+              "subject": "DNS configurado",
+              "data": {"resolved": true, "latency_ms": 18},
+              "category": "network",
+              "label": "DNS configurado",
+              "text": "El DNS contesta en 18 ms",
+              "read_from": "Consulta DNS"
+            }
+          ]
+        }
+      ]
+    },
+    "event": {
+      "task": "Leyendo eventos de los servicios de red...",
+      "steps": [
+        {
+          "tool": "event.service_errors",
+          "duration_ms": 2400,
+          "facts": [
+            {
+              "id": "F7",
+              "kind": "event.service_error",
+              "subject": "Servicios de red",
+              "data": {"count": 0, "hours": 24},
+              "category": "event",
+              "label": "Errores de servicios de red",
+              "text": "Sin errores en 24 horas",
+              "read_from": "Registro «Sistema»"
+            }
+          ]
+        }
+      ]
+    },
+    "system": {
+      "task": "Revisando los servicios de red...",
+      "steps": [
+        {
+          "tool": "service.detail",
+          "duration_ms": 1500,
+          "facts": [
+            {
+              "id": "F8",
+              "kind": "service.state",
+              "subject": "Dnscache",
+              "data": {"running": true},
+              "category": "configuration",
+              "label": "Servicio Cliente DNS",
+              "text": "Cliente DNS en ejecución",
+              "read_from": "Servicios de Windows"
+            }
+          ]
+        },
+        {
+          "tool": "service.detail",
+          "duration_ms": 1300,
+          "facts": [
+            {
+              "id": "F9",
+              "kind": "service.state",
+              "subject": "Dhcp",
+              "data": {"running": true},
+              "category": "configuration",
+              "label": "Servicio Cliente DHCP",
+              "text": "Cliente DHCP en ejecución",
+              "read_from": "Servicios de Windows"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "title": "La señal del Wi-Fi es débil",
+      "origin": "rule",
+      "status": "supported",
+      "confidence": "medium",
+      "confidence_reason": "Media: la señal es baja y el router contesta con pérdidas, pero falta la prueba.",
+      "links": [
+        {
+          "fact_id": "F2",
+          "relation": "supports",
+          "strength": "medium",
+          "rule_id": "C06",
+          "explanation": "La señal del Wi-Fi es baja."
+        },
+        {
+          "fact_id": "F4",
+          "relation": "supports",
+          "strength": "medium",
+          "rule_id": "C16",
+          "explanation": "La conexión con el router es lenta y tiene pérdidas."
+        }
+      ]
+    }
+  ],
+  "pending_checks": [{"hypothesis_id": "H1", "description": "ver si mejora más cerca del router o con cable."}],
+  "limitations": [
+    {
+      "subject": "El motivo de la señal débil",
+      "reason": "No se sabe si es por la distancia, las paredes u otras redes."
+    }
+  ],
+  "diagnosis": {
+    "level": "probable_cause",
+    "title": "La señal del Wi-Fi es débil",
+    "summary": "El equipo está conectado, pero la señal llega floja y la conexión puede ir lenta o cortarse.",
+    "severity": "moderate",
+    "severity_reason": "Moderado: hay conexión, pero es lenta y pierde datos.",
+    "hypothesis_ids": ["H1"],
+    "detail": "La señal está al 32 % y el router contesta despacio y con pérdidas. La salida a internet y el DNS funcionan.",
+    "metrics": [
+      {"kind": "signal", "name": "Señal del Wi-Fi", "value": "32 %"},
+      {"kind": "time", "name": "Respuesta del router", "value": "85 ms"}
+    ],
+    "next_steps": [
+      "Acercar el equipo al router y repetir el diagnóstico.",
+      "Probar con cable para comparar.",
+      "Si mejora, cambiar el router o el equipo de sitio."
+    ],
+    "ruled_out": ["F1", "F3", "F5", "F6", "F7", "F8", "F9"]
+  }
+}

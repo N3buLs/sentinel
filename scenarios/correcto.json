@@ -1,18 +1,166 @@
 {
+  "incident_type": "connectivity",
   "agents": {
-    "network": [
-      {"tool": "net.adapters", "duration_ms": 900},
-      {"tool": "net.ip_config", "duration_ms": 1000},
-      {"tool": "net.ping_gateway", "duration_ms": 1100},
-      {"tool": "net.test_tcp", "duration_ms": 1300},
-      {"tool": "net.resolve_dns", "duration_ms": 1100}
+    "network": {
+      "task": "Comprobando router, salida y DNS...",
+      "steps": [
+        {
+          "tool": "net.adapters",
+          "duration_ms": 900,
+          "facts": [
+            {
+              "id": "F1",
+              "kind": "net.adapter",
+              "subject": "Wi-Fi",
+              "data": {"connected": true},
+              "category": "network",
+              "label": "Adaptador de red",
+              "text": "Wi-Fi conectado",
+              "read_from": "Adaptadores de red"
+            }
+          ]
+        },
+        {
+          "tool": "net.ip_config",
+          "duration_ms": 1000,
+          "facts": [
+            {
+              "id": "F2",
+              "kind": "net.ip_address",
+              "subject": "Wi-Fi",
+              "data": {"address": "192.168.1.34", "gateway": "192.168.1.1"},
+              "category": "network",
+              "label": "Dirección IP",
+              "text": "IP válida: 192.168.1.34",
+              "read_from": "Configuración IP"
+            }
+          ]
+        },
+        {
+          "tool": "net.ping_gateway",
+          "duration_ms": 1100,
+          "facts": [
+            {
+              "id": "F3",
+              "kind": "net.gateway_ping",
+              "subject": "192.168.1.1",
+              "data": {"replied": true, "latency_ms": 3},
+              "category": "network",
+              "label": "Router",
+              "text": "El router responde en 3 ms",
+              "read_from": "Prueba de conexión"
+            }
+          ]
+        },
+        {
+          "tool": "net.test_tcp",
+          "duration_ms": 1300,
+          "facts": [
+            {
+              "id": "F4",
+              "kind": "net.tcp_connection",
+              "subject": "Destino externo",
+              "data": {"connected": true},
+              "category": "network",
+              "label": "Salida a internet",
+              "text": "La conexión con el exterior funciona",
+              "read_from": "Prueba de conexión"
+            }
+          ]
+        },
+        {
+          "tool": "net.resolve_dns",
+          "duration_ms": 1100,
+          "facts": [
+            {
+              "id": "F5",
+              "kind": "dns.resolution",
+              "subject": "DNS configurado",
+              "data": {"resolved": true, "latency_ms": 18},
+              "category": "network",
+              "label": "DNS configurado",
+              "text": "El DNS contesta en 18 ms",
+              "read_from": "Consulta DNS"
+            }
+          ]
+        }
+      ]
+    },
+    "event": {
+      "task": "Leyendo eventos de los servicios de red...",
+      "steps": [
+        {
+          "tool": "event.service_errors",
+          "duration_ms": 2400,
+          "facts": [
+            {
+              "id": "F6",
+              "kind": "event.service_error",
+              "subject": "Servicios de red",
+              "data": {"count": 0, "hours": 24},
+              "category": "event",
+              "label": "Errores de servicios de red",
+              "text": "Sin errores en 24 horas",
+              "read_from": "Registro «Sistema»"
+            }
+          ]
+        }
+      ]
+    },
+    "system": {
+      "task": "Revisando los servicios de red...",
+      "steps": [
+        {
+          "tool": "service.detail",
+          "duration_ms": 1500,
+          "facts": [
+            {
+              "id": "F7",
+              "kind": "service.state",
+              "subject": "Dnscache",
+              "data": {"running": true},
+              "category": "configuration",
+              "label": "Servicio Cliente DNS",
+              "text": "Cliente DNS en ejecución",
+              "read_from": "Servicios de Windows"
+            }
+          ]
+        },
+        {
+          "tool": "service.detail",
+          "duration_ms": 1300,
+          "facts": [
+            {
+              "id": "F8",
+              "kind": "service.state",
+              "subject": "Dhcp",
+              "data": {"running": true},
+              "category": "configuration",
+              "label": "Servicio Cliente DHCP",
+              "text": "Cliente DHCP en ejecución",
+              "read_from": "Servicios de Windows"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "limitations": [
+    {"subject": "El momento del fallo", "reason": "El problema no ocurría durante el análisis."},
+    {
+      "subject": "La estabilidad de la conexión",
+      "reason": "Haría falta medirla durante más tiempo."
+    }
+  ],
+  "diagnosis": {
+    "level": "ruled_out",
+    "title": "Ahora mismo la conexión funciona",
+    "summary": "Todo lo que se ha comprobado está bien. El problema no ocurre en este momento.",
+    "next_steps": [
+      "Repetir el diagnóstico justo cuando ocurra el problema.",
+      "Apuntar la hora y qué estabas haciendo.",
+      "Probar con cable para comparar con el Wi-Fi."
     ],
-    "event": [
-      {"tool": "event.service_errors", "duration_ms": 2400}
-    ],
-    "system": [
-      {"tool": "service.detail", "duration_ms": 1500},
-      {"tool": "service.detail", "duration_ms": 1300}
-    ]
+    "ruled_out": ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8"]
   }
 }

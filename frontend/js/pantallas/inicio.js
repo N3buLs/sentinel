@@ -46,15 +46,14 @@ function moverCpu() {
 
 /* ---------- Último diagnóstico ---------- */
 function crearUltimo() {
-  const { ejemplo, texto, fecha, duracion } = diagnosticos[0];
-  const { caso, resultado } = EJEMPLOS[ejemplo];
-  const { nombre, color } = NIVELES[resultado.nivel];
+  const { investigacion, fecha } = diagnosticos[0];
+  const { nombre, color } = NIVELES[nivelDe(investigacion)];
   return `<h2 class="mayusculas">Último diagnóstico</h2>
     <div class="tarjeta tarjeta-ultimo">
-      ${icono(CASOS[caso].icono)}
+      ${icono(casoDe(investigacion).icono)}
       <div>
-        <b>${escapar(texto)}</b>
-        <p class="suave">${fecha} &nbsp;·&nbsp; Duración: ${duracion}</p>
+        <b>${escapar(investigacion.description)}</b>
+        <p class="suave">${fecha} &nbsp;·&nbsp; Duración: ${duracionDe(investigacion)}</p>
         <span class="conclusion" style="--color:${color}">${nombre}</span>
       </div>
       <button class="boton" data-ultimo>Ver resultado ${icono('flecha-sube')}</button>
@@ -122,5 +121,5 @@ function prepararInicio() {
 
 alPulsar('[data-ultimo]', () => {
   diagnosticoAbierto = diagnosticos[0];
-  irA('resultado/' + diagnosticoAbierto.ejemplo);
+  irA('resultado/' + diagnosticoAbierto.investigacion.id);
 });

@@ -24,8 +24,8 @@ function crearHtml(registro) {
   const apartados = apartadosInforme(registro).map(([titulo, textos]) => {
     const contenido =
       textos.length > 1
-        ? `<ul>${textos.map((texto) => `<li>${texto}</li>`).join('')}</ul>`
-        : `<p>${textos[0]}</p>`;
+        ? `<ul>${textos.map((texto) => `<li>${escapar(texto)}</li>`).join('')}</ul>`
+        : `<p>${escapar(textos[0])}</p>`;
     return `<h2>${titulo}</h2>${contenido}`;
   });
   return `<!DOCTYPE html>
@@ -41,7 +41,7 @@ function crearHtml(registro) {
 </head>
 <body>
 <h1>${idInforme(registro)}</h1>
-<p><b>${registro.titulo}</b></p>
+<p><b>${escapar(registro.titulo)}</b></p>
 <p>Datos simulados.</p>
 ${apartados.join('\n')}
 </body>
@@ -90,18 +90,19 @@ function exportarInforme(registro, formato) {
 }
 
 /* ---------- Exportar desde Resultado, en Markdown ---------- */
-function exportarResultado({ ejemplo, texto, fecha }) {
-  const { resultado } = EJEMPLOS[ejemplo];
-  const sinComprobar = resultado.sinComprobar || [];
+function exportarResultado({ investigacion, fecha }) {
+  const { description, facts, limitations, diagnosis } = investigacion;
+  const nivel = nivelDe(investigacion);
+  const causa = causaDe(investigacion);
   const apartados = [
-    ['Problema', [texto]],
-    ['Conclusión', [resultado.titulo + '. ' + resultado.resumen]],
-    ['Nivel de respuesta', [`${resultado.nivel} de 4. ${NIVELES[resultado.nivel].nombre}.`]],
+    ['Problema', [description]],
+    ['Conclusión', [diagnosis.title + '. ' + diagnosis.summary]],
+    ['Nivel de respuesta', [`${nivel} de 4. ${NIVELES[nivel].nombre}.`]],
     // solo hay confianza cuando se propone una causa
-    ...(resultado.confianza ? [['Nivel de confianza', [resultado.motivoConfianza]]] : []),
-    ['Evidencias', evidenciasDe(ejemplo).map((e) => e.que + ': ' + e.resultado)],
-    ['Recomendaciones', resultado.recomendaciones],
-    ['Limitaciones', [resultado.limitacion, ...sinComprobar.map((e) => e.que + ': ' + e.motivo)]],
+    ...(causa ? [['Nivel de confianza', [causa.confidence_reason]]] : []),
+    ['Evidencias', facts.map(({ label, text }) => label + ': ' + text)],
+    ['Recomendaciones', diagnosis.next_steps],
+    ['Limitaciones', limitations.map(({ subject, reason }) => subject + ': ' + reason)],
   ].map(([titulo, textos]) => {
     const contenido = textos.length > 1 ? textos.map((t) => '- ' + t).join('\n') : textos[0];
     return `## ${titulo}\n\n${contenido}`;

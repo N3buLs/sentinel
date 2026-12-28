@@ -64,7 +64,7 @@ def test_page_can_only_use_the_agreed_functions(bridge):
     visible = {name for name in dir(bridge) if not name.startswith("_")}
     assert visible == {
         "minimize", "toggle_maximize", "close",
-        "start_investigation", "cancel_investigation", "get_events",
+        "start_investigation", "cancel_investigation", "get_events", "get_investigation",
     }
 
 
@@ -88,7 +88,7 @@ def test_maximize_button_alternates(bridge, window):
 
 
 def test_events_reach_the_page_as_data(bridge, window):
-    id = bridge.start_investigation("dns")
+    id = bridge.start_investigation("No tengo internet", "dns")
     bridge.cancel_investigation(id)
     # Se espera a que el hilo cuente que ha terminado.
     deadline = time.monotonic() + 5
@@ -99,10 +99,11 @@ def test_events_reach_the_page_as_data(bridge, window):
     sent = [json.loads(call.removeprefix("recibirEvento(")[:-1]) for call in window.calls]
     assert sent == bridge.get_events(id, 0)
     assert bridge.get_events(id, len(sent)) == []
+    assert bridge.get_investigation(id)["status"] == "cancelled"
 
 
 def test_closing_the_window_cancels_the_investigation(bridge, window):
-    id = bridge.start_investigation("dns")
+    id = bridge.start_investigation("No tengo internet", "dns")
     window.events.closing.fire()
     deadline = time.monotonic() + 5
     while not bridge.get_events(id, 0) or bridge.get_events(id, 0)[-1]["type"] != "investigation.cancelled":

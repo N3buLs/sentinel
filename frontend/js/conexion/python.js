@@ -10,13 +10,15 @@
    id: el de Python. ultimo: número del último evento recibido */
 let seguimiento = null;
 
-/* ---------- Empezar. Devuelve una función para cancelarlo ---------- */
-function analizarConPython(ejemplo, alRecibir) {
-  const propio = { id: null, ultimo: 0, alRecibir };
+/* ---------- Empezar. Devuelve una función para cancelarlo ----------
+   alRecibir(evento): en cada aviso
+   alTerminar(investigacion): al final, con todo el resultado */
+function analizarConPython({ texto, ejemplo }, { alRecibir, alTerminar }) {
+  const propio = { id: null, ultimo: 0, alRecibir, alTerminar };
   seguimiento = propio;
 
   const empezar = async () => {
-    const id = await window.pywebview.api.start_investigation(ejemplo);
+    const id = await window.pywebview.api.start_investigation(texto, ejemplo);
     // si se ha cancelado mientras Python contestaba, se le dice que pare
     if (seguimiento !== propio) return window.pywebview.api.cancel_investigation(id);
     propio.id = id;
@@ -53,6 +55,13 @@ async function pedirEventos(propio) {
 function entregarEvento(propio, evento) {
   propio.ultimo = evento.seq;
   propio.alRecibir(evento);
+  if (evento.type === 'investigation.finished')
+    pedirResultado(propio).catch(() => fallarSeguimiento(propio));
+}
+
+async function pedirResultado(propio) {
+  const investigacion = await window.pywebview.api.get_investigation(propio.id);
+  if (seguimiento === propio) propio.alTerminar(investigacion);
 }
 
 // Si se pierde la conexión, la pantalla lo cuenta igual que un fallo del análisis

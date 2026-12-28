@@ -56,9 +56,9 @@ class Bridge:
 
     # --- Investigaciones ---
 
-    def start_investigation(self, scenario: str) -> str:
+    def start_investigation(self, description: str, scenario: str) -> str:
         """Empieza y devuelve el identificador al momento, sin esperar al resultado."""
-        return self._runner.start(scenario)
+        return self._runner.start(description, scenario)
 
     def cancel_investigation(self, id: str) -> None:
         self._runner.cancel(id)
@@ -66,6 +66,10 @@ class Bridge:
     def get_events(self, id: str, since: int) -> list[dict[str, Any]]:
         """Devuelve los eventos que le faltan a la página a partir de un número."""
         return [event.model_dump(mode="json") for event in self._runner.events(id, since)]
+
+    def get_investigation(self, id: str) -> dict[str, Any]:
+        """Devuelve la investigación. El diagnóstico solo está si ha terminado."""
+        return self._runner.investigation(id).model_dump(mode="json")
 
     def _send_event(self, event: Event) -> None:
         if self._closing:

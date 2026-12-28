@@ -113,7 +113,7 @@ function crearEntrada(registro, orden) {
         ${icono('derecha', 'flecha')}
         <time>${registro.hora}</time>
         <span class="entrada-icono">${icono(registro.icono)}</span>
-        <span class="texto-doble"><b>${registro.titulo}</b><small>${registro.resumen}</small></span>
+        <span class="texto-doble"><b>${escapar(registro.titulo)}</b><small>${escapar(registro.resumen)}</small></span>
         ${etiquetaGravedad(registro.gravedad)}
         <span class="entrada-estado ${sinAveria ? 'sin-averia' : ''}">${icono(sinAveria ? 'info' : 'visto-circulo')}${sinAveria ? 'Sin avería' : 'Completado'}</span>
         <span class="entrada-evidencias" title="Evidencias">${icono('documento')}${registro.numEvidencias}</span>
@@ -121,7 +121,7 @@ function crearEntrada(registro, orden) {
       ${menuEntrada(registro)}
     </div>
     <div class="plegable"><div><div class="entrada-panel">
-      <div><h3>${icono('documento')}Detalles del problema</h3><p>${registro.detalle}</p></div>
+      <div><h3>${icono('documento')}Detalles del problema</h3><p>${escapar(registro.detalle)}</p></div>
       <div><h3>${icono('bombilla')}Recomendaciones</h3>${listaNumerada(registro.recomendaciones)}</div>
       <div>
         <button aria-expanded="true" data-plegar><h3>${icono('capas')}Evidencias técnicas (${registro.numEvidencias})</h3>${icono('derecha', 'flecha')}</button>

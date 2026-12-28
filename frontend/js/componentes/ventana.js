@@ -22,9 +22,9 @@ function marcarMaximizada(maximizada) {
   $('#boton-maximizar').setAttribute('aria-label', maximizada ? 'Restaurar' : 'Maximizar');
 }
 
-/* ---------- Al bajar por la página, los botones llevan fondo para que se distingan ---------- */
+/* ---------- Al bajar por la página, sale la franja que tapa el contenido tras los botones ---------- */
 $('#zona-scroll').addEventListener(
   'scroll',
-  () => $('.ventana').classList.toggle('con-fondo', $('#zona-scroll').scrollTop > 8),
+  () => $('.franja').classList.toggle('visible', $('#zona-scroll').scrollTop > 8),
   { passive: true },
 );

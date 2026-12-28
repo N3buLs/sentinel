@@ -60,6 +60,7 @@ sentinel/                         ← repo
 │   ├── runner.py                 (investiga en segundo plano)
 │   ├── events.py                 (avisos numerados para la pantalla)
 │   ├── scenarios.py              (carga las averías simuladas)
+│   ├── web_demo.py               (copia los escenarios para el navegador)
 │   ├── domain/                   modelos Pydantic; no depende de nada más
 │   ├── tools/
 │   │   ├── registry.py           catálogo, permisos y validación
@@ -96,7 +97,7 @@ sentinel/                         ← repo
 
 | Función | Para qué |
 | --- | --- |
-| `start_investigation(text, incident_type, scenario)` | Empieza y devuelve un id **al momento** |
+| `start_investigation(description, scenario)` | Empieza y devuelve un id **al momento** |
 | `cancel_investigation(id)` | La detiene |
 | `get_investigation(id)` / `list_investigations()` | Detalle e historial |
 | `get_events(id, since)` | Recupera eventos perdidos |
@@ -104,7 +105,7 @@ sentinel/                         ← repo
 | `get_system_status()` | Resumen del sistema de Inicio y si hay Ollama |
 | `minimize()` / `toggle_maximize()` / `close()` | Botones de la ventana |
 
-Ya funcionan los botones de la ventana, `start_investigation` (solo con el escenario), `cancel_investigation` y `get_events`. Las demás se añaden cuando haya datos que devolver.
+Ya funcionan los botones de la ventana, `start_investigation`, `cancel_investigation`, `get_events` y `get_investigation`. Las demás se añaden cuando haya datos que devolver. Con datos reales, `start_investigation` recibirá el tipo de incidencia en vez del escenario.
 
 **Python avisa a JavaScript** con eventos numerados:
 
@@ -116,11 +117,12 @@ Ya funcionan los botones de la ventana, `start_investigation` (solo con el escen
 Tipos: `investigation.started/phase/finished/cancelled/failed`, `agent.started/finished`, `tool.started/finished`, `evidence.added`, `hypothesis.updated`.
 
 - La investigación corre en un hilo con su bucle `asyncio`, para que la ventana no se congele.
-- En un navegador no hay Python: la página se manda a sí misma los mismos eventos, solo como demostración.
+- `evidence.added` lleva el hecho completo. Al terminar, la página pide el resultado con `get_investigation`: **ningún texto del diagnóstico está escrito en la pantalla**.
+- En un navegador no hay Python: la página se manda a sí misma los mismos eventos, solo como demostración. Sus datos (`ejemplos.js`) los crea `python -m sentinel.web_demo` a partir de `scenarios/`, y un test avisa si se quedan antiguos.
 - El número `seq` permite detectar si se ha perdido un evento y pedirlo.
 - **La pantalla solo dibuja eventos.** Así es imposible enseñar actividad que no ha ocurrido. El progreso es "5 de 9 comprobaciones", no un porcentaje inventado.
 - **Los pasos de "Analizando tu ordenador" salen de esos eventos.** Como hay agentes que trabajan a la vez, puede haber varios pasos activos, y un paso que no hace falta se marca como omitido.
-- Los textos de Windows se muestran con `textContent`, nunca con `innerHTML`: un nombre de proceso podría llevar código.
+- Los textos que llegan de Python o escribe la persona pasan por `escapar()` antes de mostrarse: un nombre de proceso podría llevar código.
 - Sin React ni herramientas de compilación: JavaScript normal dividido en archivos.
 
 **La ventana es una ventana normal de Windows** a la que solo se le quita la barra de título: conserva la sombra, el cambio de tamaño y el ajuste a los lados. La página se abre como archivo, sin servidor local.
@@ -217,13 +219,22 @@ class ToolRun(Strict):
     duration_ms: int
 
 
-class Fact(Strict):
-    """Hecho comprobado: siempre apunta a la herramienta que lo leyó."""
+class FactContent(Strict):
+    """Lo que dice un hecho: el dato para el programa y su texto para la persona."""
     id: str
-    run_id: str
     kind: str                # "dns.resolution", "service.state"...
     subject: str             # de qué habla: un adaptador, un servicio...
     data: dict[str, Any]
+    category: Literal["metric", "process", "event", "configuration", "network"]
+    label: str               # qué se ha mirado
+    text: str                # qué se ha visto
+    read_from: str           # dónde se ha leído
+    relevant: bool = False   # se sale de lo normal
+
+
+class Fact(FactContent):
+    """Hecho comprobado: siempre apunta a la herramienta que lo leyó."""
+    run_id: str
     observed_at: AwareDatetime   # cuándo se leyó
     occurred_at: AwareDatetime | None = None   # cuándo pasó (eventos)
 
@@ -250,6 +261,7 @@ class Hypothesis(Strict):
     origin: Literal["rule", "ai"]
     status: HypothesisStatus
     confidence: Literal["low", "medium", "high"]
+    confidence_reason: str
     links: list[EvidenceLink] = Field(default_factory=list)
 
 
@@ -260,8 +272,9 @@ class PendingCheck(Strict):
 
 
 class Limitation(Strict):
-    run_id: str
+    subject: str             # qué no se sabe
     reason: str
+    run_id: str | None = None   # la consulta que falló, si fue por eso
 
 
 class ResponseLevel(StrEnum):
@@ -272,19 +285,40 @@ class ResponseLevel(StrEnum):
     RULED_OUT = "ruled_out"
 
 
+class Severity(StrEnum):
+    LOW = "low"
+    MODERATE = "moderate"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class Metric(Strict):
+    kind: Literal["cpu", "impact", "signal", "time"]
+    name: str
+    value: str
+
+
 class Diagnosis(Strict):
     """Respuesta final. La escribe el motor de evidencias, nunca la IA."""
     level: ResponseLevel
+    title: str
     summary: str
-    hypothesis_ids: list[str] = Field(default_factory=list)  # vacía en los niveles 3 y 4
+    next_steps: list[str] = Field(min_length=1)
+    ruled_out: list[str] = Field(default_factory=list)  # hechos que demuestran lo que está bien
+    # Niveles 1, 2 y 3
+    severity: Severity | None = None
+    severity_reason: str | None = None
     fault_area: str | None = None    # nivel 3: "router", "proveedor"...
-    ruled_out: list[str] = Field(default_factory=list)       # lo que se ha visto que está bien
-    next_steps: list[str] = Field(default_factory=list)
+    # Niveles 1 y 2
+    hypothesis_ids: list[str] = Field(default_factory=list)
+    detail: str | None = None
+    proof: str | None = None         # nivel 1: la prueba que lo demuestra
+    metrics: list[Metric] = Field(default_factory=list)
 ```
 
 Una `Investigation` agrupa todo lo anterior con la descripción del usuario, el tipo de incidencia, el estado, el modo (reglas o IA), el origen (real o simulado) y su `Diagnosis`.
 
-El nivel 1 solo se permite si alguna de sus hipótesis está en `CONFIRMED`: lo comprueba el modelo, no la pantalla.
+El nivel 1 solo se permite si alguna de sus hipótesis está en `CONFIRMED` y dice qué prueba lo demuestra. El nivel 2 tiene que decir qué falta para confirmarlo. Lo comprueba el modelo, no la pantalla.
 
 También rechaza un hecho sin su consulta, una mezcla de datos reales y simulados, y un diagnóstico sin terminar la investigación. Las fechas llevan siempre zona horaria (`AwareDatetime`).
 

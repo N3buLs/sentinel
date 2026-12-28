@@ -2,14 +2,18 @@
    MEMORIA: lo que la aplicación recuerda mientras está abierta
    ------------------------------------------------------------
    Aquí están los datos que comparten varias pantallas y las
-   funciones para consultarlos. En la aplicación real, este
-   archivo pedirá los datos a Python.
+   funciones para consultarlos. Al cerrar la aplicación se
+   pierden: todavía no hay base de datos.
    ============================================================ */
 
 /* ---------- Últimos diagnósticos ----------
+   investigacion: tal como la devuelve Python (get_investigation).
    El primero de la lista es el que se ve en Inicio */
 const diagnosticos = [
-  { ejemplo: 'cpu', texto: 'El ordenador va lento', fecha: 'Hoy, 10:24', duracion: '00:12' },
+  {
+    investigacion: { ...EJEMPLOS.cpu.investigacion, description: 'El ordenador va lento' },
+    fecha: 'Hoy, 10:24',
+  },
 ];
 
 // Tipo de problema elegido en Diagnóstico
@@ -26,16 +30,26 @@ function ejemploQueToca(caso) {
   return ejemplos[(analisisHechos[caso] || 0) % ejemplos.length];
 }
 
-/* ---------- Consultas sobre un ejemplo ---------- */
-// Junta las comprobaciones de todos los agentes en una sola lista de evidencias
-const evidenciasDe = (ejemplo) =>
-  EJEMPLOS[ejemplo].agentes.flatMap((agente) =>
-    agente.comprobaciones.map((comprobacion) => ({ ...comprobacion, agente: agente.nombre })),
-  );
+/* ---------- Consultas sobre una investigación de Python ---------- */
+const casoDe = ({ incident_type }) =>
+  Object.values(CASOS).find(({ clave }) => clave === incident_type);
+
+// Nivel de respuesta, de 1 a 4
+const nivelDe = ({ diagnosis }) =>
+  +Object.keys(NIVELES).find((numero) => NIVELES[numero].clave === diagnosis.level);
+
+// Gravedad, de 0 a 3
+const gravedadDe = ({ diagnosis }) => CLAVES_GRAVEDAD.indexOf(diagnosis.severity);
+
+// La causa que propone el diagnóstico. Solo la hay en los niveles 1 y 2
+const causaDe = ({ hypotheses, diagnosis }) =>
+  hypotheses.find(({ id }) => diagnosis.hypothesis_ids.includes(id));
+
+const duracionDe = ({ started_at, finished_at }) =>
+  comoReloj((new Date(finished_at) - new Date(started_at)) / 1000);
 
 // Las evidencias que llaman la atención van primero
-const relevantesPrimero = (evidencias) =>
-  [...evidencias].sort((a, b) => (b.relevante ? 1 : 0) - (a.relevante ? 1 : 0));
+const relevantesPrimero = (hechos) => [...hechos].sort((a, b) => b.relevant - a.relevant);
 
 /* ---------- Consultas sobre una investigación guardada ---------- */
 const buscarRegistro = (numero) => REGISTROS.find((registro) => registro.numero === +numero);
@@ -64,34 +78,30 @@ function coincide(registro, busqueda) {
 
 /* ---------- Guardar una investigación recién terminada ----------
    La añade al principio de la lista, así sale en Historial y en Informes */
-function guardarInvestigacion(ejemplo, duracion) {
-  const { caso, resultado } = EJEMPLOS[ejemplo];
-  const { icono, nombre } = CASOS[caso];
-  const evidencias = evidenciasDe(ejemplo);
+function guardarInvestigacion(investigacion) {
+  const { facts, diagnosis } = investigacion;
+  const { icono, nombre } = casoDe(investigacion);
+  const sinAveria = nivelDe(investigacion) === 4;
   const ahora = new Date();
-  const dosCifras = (numero) => String(numero).padStart(2, '0');
 
   REGISTROS.unshift({
     icono,
-    titulo: resultado.titulo,
-    resumen: resultado.resumen,
+    titulo: diagnosis.title,
+    resumen: diagnosis.summary,
     impacto: nombre,
-    numEvidencias: evidencias.length,
-    detalle: resultado.detalle || resultado.resumen,
-    recomendaciones: resultado.recomendaciones,
-    evidencias: relevantesPrimero(evidencias)
+    numEvidencias: facts.length,
+    detalle: diagnosis.detail || diagnosis.summary,
+    recomendaciones: diagnosis.next_steps,
+    evidencias: relevantesPrimero(facts)
       .slice(0, 3)
-      .map((evidencia) => ({
-        icono: TIPOS_EVIDENCIA[evidencia.tipo][0],
-        texto: evidencia.resultado,
-      })),
+      .map((hecho) => ({ icono: TIPOS_EVIDENCIA[hecho.category][0], texto: hecho.text })),
     hace: 0,
     hora: dosCifras(ahora.getHours()) + ':' + dosCifras(ahora.getMinutes()),
-    // en el nivel 4 no hay avería, así que tampoco gravedad
-    gravedad: resultado.gravedad || 0,
-    estado: resultado.nivel === 4 ? 2 : 0,
+    // sin avería tampoco hay gravedad: se enseña la más baja
+    gravedad: sinAveria ? 0 : gravedadDe(investigacion),
+    estado: sinAveria ? 2 : 0,
     numero: REGISTROS[0].numero + 1,
-    duracion,
+    duracion: duracionDe(investigacion),
   });
 
   // las dos pantallas se vuelven a crear con la investigación nueva abierta

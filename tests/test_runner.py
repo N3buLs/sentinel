@@ -1,10 +1,12 @@
 """Tests de los escenarios, los eventos y la ejecución en segundo plano."""
 
 import threading
+from datetime import UTC, datetime
 
 import pytest
 
-from sentinel import runner
+from sentinel import runner, web_demo
+from sentinel.domain import InvestigationStatus, ResponseLevel, Source
 from sentinel.events import EventType
 from sentinel.runner import Runner
 from sentinel.scenarios import FOLDER, Scenario, load_scenario
@@ -18,15 +20,30 @@ ENDINGS = {
 
 # --- Ayudas ---
 
+def fact(id):
+    return {
+        "id": id, "kind": "test", "subject": "prueba", "data": {}, "category": "network",
+        "label": "Prueba", "text": "Todo bien", "read_from": "Test",
+    }
+
+
 def scenario(duration_ms=0):
+    def step(tool, *ids):
+        return {"tool": tool, "duration_ms": duration_ms, "facts": [fact(id) for id in ids]}
+
     return Scenario.model_validate({
+        "incident_type": "connectivity",
         "agents": {
-            "network": [
-                {"tool": "net.adapters", "duration_ms": duration_ms},
-                {"tool": "net.resolve_dns", "duration_ms": duration_ms, "evidence": 2},
-            ],
-            "event": [{"tool": "event.service_errors", "duration_ms": duration_ms}],
-        }
+            "network": {
+                "task": "Mirando la red",
+                "steps": [step("net.adapters", "F1"), step("net.resolve_dns", "F2", "F3")],
+            },
+            "event": {"task": "Leyendo eventos", "steps": [step("event.service_errors", "F4")]},
+        },
+        "diagnosis": {
+            "level": "ruled_out", "title": "Funciona", "summary": "Todo bien",
+            "next_steps": ["Repetir"], "ruled_out": ["F1"],
+        },
     })
 
 
@@ -62,9 +79,36 @@ def use_scenario(monkeypatch):
 
 # --- Escenarios ---
 
-@pytest.mark.parametrize("name", [file.stem for file in FOLDER.glob("*.json")])
-def test_every_scenario_is_valid(name):
-    assert load_scenario(name).agents
+LEVELS = {
+    "dns": ResponseLevel.CONFIRMED_CAUSE,
+    "wifi": ResponseLevel.PROBABLE_CAUSE,
+    "cpu": ResponseLevel.PROBABLE_CAUSE,
+    "proveedor": ResponseLevel.FAULT_AREA,
+    "correcto": ResponseLevel.RULED_OUT,
+}
+
+
+def test_every_scenario_has_its_expected_level():
+    assert {file.stem for file in FOLDER.glob("*.json")} == set(LEVELS)
+
+
+@pytest.mark.parametrize("name, level", LEVELS.items())
+def test_scenario_reaches_its_level(name, level):
+    # Al crear la investigación, los modelos comprueban que todo está demostrado.
+    investigation = load_scenario(name).investigate("INV-0001", "Prueba", datetime.now(UTC))
+    assert investigation.diagnosis.level is level
+    assert investigation.source is Source.SIMULATED
+
+    # Un hecho no puede estar bien y llamar la atención a la vez.
+    relevant = {fact.id for fact in investigation.facts if fact.relevant}
+    ruled_out = set(investigation.diagnosis.ruled_out)
+    assert relevant | ruled_out == {fact.id for fact in investigation.facts}
+    assert not relevant & ruled_out
+
+
+def test_browser_demo_is_up_to_date():
+    message = "ejecuta: python -m sentinel.web_demo"
+    assert web_demo.TARGET.read_text(encoding="utf-8") == web_demo.build(), message
 
 
 @pytest.mark.parametrize("name", ["", "no-existe", "../requirements", "C:/Windows/win"])
@@ -77,7 +121,7 @@ def test_only_known_scenarios_can_be_loaded(name):
 
 def test_complete_investigation(listener, use_scenario):
     use_scenario(scenario())
-    id = Runner(listener).start("prueba")
+    id = Runner(listener).start("Prueba", "prueba")
     listener.wait_end()
 
     events = listener.events
@@ -93,9 +137,33 @@ def test_complete_investigation(listener, use_scenario):
     ]
 
 
+def test_facts_and_result_reach_the_page(listener, use_scenario):
+    use_scenario(scenario())
+    investigations = Runner(listener)
+    id = investigations.start("No tengo internet", "prueba")
+    listener.wait_end()
+
+    result = investigations.investigation(id)
+    assert result.status is InvestigationStatus.COMPLETED
+    assert result.description == "No tengo internet"
+    assert result.finished_at >= result.started_at
+    # Lo que se ha visto llegar es justo lo que hay en el resultado.
+    sent = [e.data["fact"] for e in listener.events if e.type is EventType.EVIDENCE_ADDED]
+    by_id = {fact["id"]: fact for fact in sent}
+    assert by_id == {fact.id: fact.model_dump(mode="json") for fact in result.facts}
+
+
+@pytest.mark.parametrize("description", ["", "x" * 301])
+def test_description_is_checked_before_starting(listener, use_scenario, description):
+    use_scenario(scenario())
+    with pytest.raises(ValueError, match="description"):
+        Runner(listener).start(description, "prueba")
+    assert listener.events == []
+
+
 def test_agents_work_at_the_same_time(listener, use_scenario):
     use_scenario(scenario(duration_ms=30))
-    Runner(listener).start("prueba")
+    Runner(listener).start("Prueba", "prueba")
     listener.wait_end()
     # Los dos empiezan antes de que ninguno termine su primera consulta.
     types = [event.type for event in listener.events]
@@ -106,7 +174,7 @@ def test_agents_work_at_the_same_time(listener, use_scenario):
 def test_lost_events_can_be_recovered(listener, use_scenario):
     use_scenario(scenario())
     investigations = Runner(listener)
-    id = investigations.start("prueba")
+    id = investigations.start("Prueba", "prueba")
     listener.wait_end()
     assert investigations.events(id, 3) == listener.events[3:]
 
@@ -116,18 +184,22 @@ def test_lost_events_can_be_recovered(listener, use_scenario):
 def test_cancel_stops_the_investigation(listener, use_scenario):
     use_scenario(scenario(duration_ms=60_000))
     investigations = Runner(listener)
-    id = investigations.start("prueba")
+    id = investigations.start("Prueba", "prueba")
+    assert investigations.investigation(id).status is InvestigationStatus.RUNNING
     investigations.cancel(id)
     listener.wait_end()
     assert listener.events[-1].type is EventType.INVESTIGATION_CANCELLED
+    cancelled = investigations.investigation(id)
+    assert cancelled.status is InvestigationStatus.CANCELLED
+    assert cancelled.diagnosis is None and cancelled.facts == []  # no se enseña el final
     investigations.cancel(id)  # cancelar otra vez no da error
 
 
 def test_starting_another_cancels_the_previous(listener, use_scenario):
     use_scenario(scenario(duration_ms=60_000))
     investigations = Runner(listener)
-    first = investigations.start("prueba")
-    second = investigations.start("prueba")
+    first = investigations.start("Prueba", "prueba")
+    second = investigations.start("Prueba", "prueba")
     listener.wait_end()
     assert first != second
     cancelled = [e for e in listener.events if e.type is EventType.INVESTIGATION_CANCELLED]
@@ -137,13 +209,15 @@ def test_starting_another_cancels_the_previous(listener, use_scenario):
 
 
 def test_a_failure_is_reported(listener, use_scenario, monkeypatch):
-    async def broken(self, agent, steps):
+    async def broken(self, agent, task):
         raise OSError("fallo de prueba")
 
     use_scenario(scenario())
     monkeypatch.setattr(runner._Run, "_run_agent", broken)
-    Runner(listener).start("prueba")
+    investigations = Runner(listener)
+    id = investigations.start("Prueba", "prueba")
     listener.wait_end()
+    assert investigations.investigation(id).status is InvestigationStatus.FAILED
     last = listener.events[-1]
     assert last.type is EventType.INVESTIGATION_FAILED
     assert last.data == {}  # el detalle del error no se manda a la página

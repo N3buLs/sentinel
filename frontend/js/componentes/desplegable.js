@@ -35,7 +35,7 @@ function crearDesplegable(clave, d) {
     ? icono('puntos')
     : `${d.icono ? icono(d.icono) : ''}<span>${textoDesplegable(d)}</span>${icono('abajo', 'desplegable-flecha')}`;
   return `<div class="desplegable ${d.menu ? 'menu-puntos' : ''}" data-clave="${clave}">
-    <button class="desplegable-boton" aria-haspopup="true" aria-expanded="false" aria-label="${d.etiqueta || ''}">${boton}</button>
+    <button class="desplegable-boton" aria-haspopup="true" aria-expanded="false" aria-label="${escapar(d.etiqueta || '')}">${boton}</button>
     <div class="desplegable-lista">${listaDesplegable(d)}</div>
   </div>`;
 }

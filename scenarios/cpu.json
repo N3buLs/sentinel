@@ -1,14 +1,198 @@
 {
+  "incident_type": "performance",
   "agents": {
-    "system": [
-      {"tool": "system.cpu_memory", "duration_ms": 3200, "evidence": 3},
-      {"tool": "system.top_processes", "duration_ms": 1900},
-      {"tool": "system.disk_activity", "duration_ms": 1300},
-      {"tool": "system.disk_space", "duration_ms": 900}
+    "system": {
+      "task": "Midiendo CPU, memoria, disco y procesos...",
+      "steps": [
+        {
+          "tool": "system.cpu_memory",
+          "duration_ms": 4100,
+          "facts": [
+            {
+              "id": "F1",
+              "kind": "cpu.usage",
+              "subject": "CPU",
+              "data": {"percent": 91, "seconds": 10},
+              "category": "metric",
+              "label": "Uso de CPU",
+              "text": "CPU al 91 % durante 10 segundos",
+              "read_from": "Contadores de rendimiento (CIM)",
+              "relevant": true
+            },
+            {
+              "id": "F2",
+              "kind": "cpu.queue",
+              "subject": "CPU",
+              "data": {"waiting": 14},
+              "category": "metric",
+              "label": "Cola del procesador",
+              "text": "14 tareas en espera",
+              "read_from": "Contadores de rendimiento (CIM)",
+              "relevant": true
+            },
+            {
+              "id": "F3",
+              "kind": "memory.available",
+              "subject": "RAM",
+              "data": {"free_gb": 9.1, "total_gb": 15.7},
+              "category": "metric",
+              "label": "Memoria disponible",
+              "text": "9,1 GB libres de 15,7 GB",
+              "read_from": "Memoria del sistema (CIM)"
+            }
+          ]
+        },
+        {
+          "tool": "system.top_processes",
+          "duration_ms": 1900,
+          "facts": [
+            {
+              "id": "F4",
+              "kind": "process.usage",
+              "subject": "UpdateService.exe",
+              "data": {"cpu_percent": 78},
+              "category": "process",
+              "label": "Proceso con más consumo",
+              "text": "UpdateService.exe usa el 78 % de la CPU",
+              "read_from": "Lista de procesos (CIM)",
+              "relevant": true
+            }
+          ]
+        },
+        {
+          "tool": "system.disk_activity",
+          "duration_ms": 1300,
+          "facts": [
+            {
+              "id": "F5",
+              "kind": "disk.activity",
+              "subject": "C:",
+              "data": {"busy_percent": 6},
+              "category": "metric",
+              "label": "Actividad del disco",
+              "text": "Disco al 6 % de actividad",
+              "read_from": "Contadores de disco (CIM)"
+            }
+          ]
+        },
+        {
+          "tool": "system.disk_space",
+          "duration_ms": 900,
+          "facts": [
+            {
+              "id": "F6",
+              "kind": "disk.space",
+              "subject": "C:",
+              "data": {"free_gb": 312},
+              "category": "metric",
+              "label": "Espacio libre",
+              "text": "312 GB libres en C:",
+              "read_from": "Volúmenes (CIM)"
+            }
+          ]
+        }
+      ]
+    },
+    "event": {
+      "task": "Leyendo errores de disco y bloqueos...",
+      "steps": [
+        {
+          "tool": "event.disk_errors",
+          "duration_ms": 2300,
+          "facts": [
+            {
+              "id": "F7",
+              "kind": "event.disk_error",
+              "subject": "Discos",
+              "data": {"count": 0, "days": 7},
+              "category": "event",
+              "label": "Errores de disco",
+              "text": "Sin errores en 7 días",
+              "read_from": "Registro «Sistema»"
+            }
+          ]
+        },
+        {
+          "tool": "event.app_hangs",
+          "duration_ms": 1700,
+          "facts": [
+            {
+              "id": "F8",
+              "kind": "event.app_hang",
+              "subject": "Programas",
+              "data": {"count": 0, "hours": 24},
+              "category": "event",
+              "label": "Programas bloqueados",
+              "text": "Ninguno en 24 horas",
+              "read_from": "Registro «Aplicación»"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "title": "Un proceso satura la CPU",
+      "origin": "rule",
+      "status": "supported",
+      "confidence": "high",
+      "confidence_reason": "Alta: la CPU y la lista de procesos coinciden, y memoria y disco quedan descartados.",
+      "links": [
+        {
+          "fact_id": "F1",
+          "relation": "supports",
+          "strength": "strong",
+          "rule_id": "R01",
+          "explanation": "La CPU está por encima del 85 %."
+        },
+        {
+          "fact_id": "F2",
+          "relation": "supports",
+          "strength": "strong",
+          "rule_id": "R01",
+          "explanation": "Hay tareas esperando a la CPU."
+        },
+        {
+          "fact_id": "F4",
+          "relation": "supports",
+          "strength": "strong",
+          "rule_id": "R02",
+          "explanation": "Un solo proceso usa más de la mitad de la CPU."
+        }
+      ]
+    }
+  ],
+  "pending_checks": [
+    {
+      "hypothesis_id": "H1",
+      "description": "ver si el equipo mejora cuando ese proceso termina."
+    }
+  ],
+  "limitations": [
+    {
+      "subject": "El motivo del consumo",
+      "reason": "No se sabe todavía por qué el proceso consume tanto."
+    }
+  ],
+  "diagnosis": {
+    "level": "probable_cause",
+    "title": "Consumo excesivo de CPU",
+    "summary": "Un proceso en segundo plano está utilizando una cantidad elevada de recursos del procesador.",
+    "severity": "high",
+    "severity_reason": "Alto: afecta al uso normal del equipo y sigue ocurriendo.",
+    "hypothesis_ids": ["H1"],
+    "detail": "El proceso «UpdateService.exe» usa el 78 % de la CPU de forma sostenida, lo que puede estar provocando la lentitud.",
+    "metrics": [
+      {"kind": "cpu", "name": "Consumo del proceso", "value": "78 %"},
+      {"kind": "impact", "name": "Impacto en el equipo", "value": "Alto"}
     ],
-    "event": [
-      {"tool": "event.disk_errors", "duration_ms": 2300},
-      {"tool": "event.app_hangs", "duration_ms": 1700}
-    ]
+    "next_steps": [
+      "Esperar unos 15 minutos: puede ser una actualización en marcha.",
+      "Si continúa, reiniciar el equipo y repetir el diagnóstico.",
+      "Si vuelve a ocurrir, averiguar a qué programa pertenece el proceso."
+    ],
+    "ruled_out": ["F3", "F5", "F6", "F7", "F8"]
   }
 }

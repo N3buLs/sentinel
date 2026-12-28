@@ -13,8 +13,8 @@ const $$ = (selector) => [...document.querySelectorAll(selector)];
 const icono = (nombre, clase = '') =>
   `<svg class="icono ${clase}" aria-hidden="true"><use href="#icono-${nombre}"/></svg>`;
 
-// Lo que escribe la persona pasa siempre por aquí antes de mostrarse:
-// así un texto con < o > no puede convertirse en HTML
+// Lo que escribe la persona y lo que llega de Python pasa siempre por aquí antes
+// de mostrarse: así un texto con < o > no puede convertirse en HTML
 const escapar = (texto) =>
   String(texto).replace(
     /[&<>"]/g,
@@ -24,11 +24,16 @@ const escapar = (texto) =>
 // Lista numerada de recomendaciones. "conOrden" añade el turno de entrada de cada línea
 const listaNumerada = (textos, conOrden = true) =>
   `<ol>${textos
-    .map((texto, i) => `<li${conOrden ? ` style="--orden:${i}"` : ''}><b>${i + 1}</b>${texto}</li>`)
+    .map((texto, i) => `<li${conOrden ? ` style="--orden:${i}"` : ''}><b>${i + 1}</b>${escapar(texto)}</li>`)
     .join('')}</ol>`;
 
 // Punto verde que late, para indicar que algo está activo
 const LUZ = '<span class="luz"></span>';
+
+/* ---------- Horas y duraciones ---------- */
+const dosCifras = (numero) => String(numero).padStart(2, '0');
+const comoReloj = (segundos) =>
+  dosCifras(Math.floor(segundos / 60)) + ':' + dosCifras(Math.floor(segundos % 60));
 
 /* ---------- Responder a las pulsaciones ----------
    En vez de poner un aviso en cada botón, se escucha en toda la página y se mira

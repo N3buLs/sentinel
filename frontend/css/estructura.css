@@ -189,6 +189,7 @@ main {
   scrollbar-width: thin;
   scrollbar-gutter: stable;
   overflow-anchor: none;
+  scroll-padding-top: 7.2rem;
   contain: layout style;
 }
 .pagina {
@@ -242,6 +243,27 @@ header.con-cifras {
   outline: 0;
 }
 
+/* ---------- Franja superior ----------
+   Al bajar, el contenido se esconde detrás de ella y no se mezcla con
+   el sello ni con los botones. El margen negativo hace que no ocupe sitio. */
+
+.franja {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  height: 7.2rem;
+  margin-bottom: -7.2rem;
+  background: #fff;
+  border-bottom: 1px solid #dcdce4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.franja.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 /* ---------- Sello de datos simulados y botones de la ventana ----------
    Se quedan fijos arriba a la derecha aunque se baje por la página. */
 
@@ -253,11 +275,6 @@ header.con-cifras {
   align-items: center;
   gap: 0.4rem;
   padding: 0.4rem;
-  border-radius: 1.4rem;
-  transition: background 0.2s;
-}
-.ventana.con-fondo {
-  background: #ffffffeb;
 }
 .sello-simulado {
   font-size: 1.6rem;
