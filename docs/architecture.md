@@ -459,5 +459,5 @@ En modo demo aparece siempre la etiqueta **Datos simulados**.
 1. **Tipos de problema:** se ven los cinco. Primero funcionan Conectividad y Rendimiento; Aplicaciones, Reinicios y Otro salen como "Próximamente". Los servicios que no arrancan irán más adelante, dentro de Otro.
 2. **Reglas e IA juntas**, empezando por las reglas. La IA investiga y las reglas comprueban. Las reglas tienen que cubrir muchos casos: están en el [Catálogo de reglas](rules.md).
 3. **Orden:** Conectividad de principio a fin antes de empezar otro diagnóstico.
-4. **Tres agentes y el Orchestrator:** Sistema, Eventos y Red. Las pantallas del prototipo se ajustan a esto en la FASE 2.
+4. **Tres agentes y el Orchestrator:** Sistema, Eventos y Red. Las pantallas ya están ajustadas a esto.
 5. **Cuatro niveles de respuesta** en lugar de "no se ha encontrado la causa": causa confirmada, causa probable, zona del fallo, y descartado con siguiente paso.

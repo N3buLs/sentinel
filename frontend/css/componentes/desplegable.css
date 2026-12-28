@@ -46,12 +46,6 @@
   border-color: #a9cc00;
   box-shadow: 0 0 0 0.3rem #d2fb0440;
 }
-.desplegable-boton:disabled {
-  opacity: 0.45;
-  box-shadow: none;
-  border-color: var(--borde);
-  cursor: default;
-}
 .abierto .desplegable-flecha {
   transform: rotate(180deg);
 }
@@ -106,11 +100,6 @@
 .desplegable-lista button:hover,
 .desplegable-lista button:focus-visible {
   background: var(--lima-fondo);
-}
-.desplegable-lista button:disabled {
-  color: #85878f;
-  background: none;
-  cursor: default;
 }
 .desplegable-lista .elegido {
   stroke-width: 3;

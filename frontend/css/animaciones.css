@@ -212,22 +212,6 @@
     transform: rotate(-5deg);
   }
 }
-/* Barra del espacio utilizado */
-@keyframes llenar {
-  from {
-    width: 0;
-  }
-}
-/* Brillo de la barra del espacio utilizado */
-@keyframes brillar {
-  0%,
-  45% {
-    transform: translateX(-78%);
-  }
-  100% {
-    transform: translateX(36%);
-  }
-}
 /* Brillo que cruza y espera antes de repetirse */
 @keyframes destello {
   0%,

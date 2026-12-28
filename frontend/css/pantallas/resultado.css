@@ -2,6 +2,53 @@
    PANTALLA: RESULTADO
    ============================================================ */
 
+/* ---------- Escala de los cuatro niveles de respuesta ---------- */
+
+.niveles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.6rem;
+}
+.niveles li {
+  display: flex;
+  align-items: center;
+  gap: 1.3rem;
+  border: 0.18rem solid var(--borde);
+  border-radius: 1.2rem;
+  padding: 0.8rem 1.4rem;
+  background: #fff;
+  color: #5d606b;
+  letter-spacing: -0.05em;
+}
+.niveles b {
+  flex: none;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ececf0;
+}
+.niveles small {
+  display: block;
+  font-size: 1.5rem;
+}
+.niveles [aria-current] {
+  background: var(--lima-fondo);
+  border-color: var(--lima-borde);
+  color: var(--tinta);
+}
+.niveles [aria-current] span {
+  font-weight: 800;
+}
+.niveles [aria-current] small {
+  font-weight: 400;
+}
+.niveles [aria-current] b {
+  background: var(--lima);
+}
+
 /* ---------- Problema encontrado ---------- */
 
 #resultado .tarjeta {
@@ -113,13 +160,16 @@
   animation: rellenar 0.45s calc(0.5s + var(--orden) * 0.28s) var(--suavidad) forwards;
 }
 
-/* ---------- Detalles y métricas ---------- */
+/* ---------- Niveles 1 y 2: detalles, prueba y métricas ---------- */
 
 .mitades {
   display: grid;
   grid-template-columns: 55.8rem 1fr;
   gap: 1.6rem;
   margin: 1.6rem 0;
+}
+.prueba {
+  margin-top: 0.8rem;
 }
 .metricas {
   display: grid;
@@ -252,13 +302,19 @@
   margin: 0;
 }
 
-/* ---------- Cuando no hay causa clara: qué se ha comprobado y qué no ---------- */
+/* ---------- Niveles 3 y 4: qué funciona y qué no ---------- */
 
 .comprobado {
   margin: 1.6rem 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.6fr 1fr;
   gap: 1.6rem;
+}
+/* la primera lista es la más larga y va en dos columnas */
+.lista-comprobado:first-child ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 2rem;
 }
 .lista-comprobado li {
   display: flex;

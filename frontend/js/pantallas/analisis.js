@@ -9,12 +9,12 @@
 
 /* ---------- 1. Plan: cuándo empieza y termina cada comprobación ---------- */
 const SEGUNDOS_PREPARAR = 1.1; // lo que tarda la primera fase
-const SEGUNDOS_COMPROBACION = 1.5; // duración media de cada comprobación
+const SEGUNDOS_COMPROBACION = 0.8; // duración media de cada comprobación
 const SEGUNDOS_FASE = 1.3; // cada una de las tres últimas fases
 
-function planificar(caso) {
+function planificar(ejemplo) {
   let finComprobaciones = 0;
-  const agentes = CASOS[caso].agentes.map((agente, i) => {
+  const agentes = EJEMPLOS[ejemplo].agentes.map((agente, i) => {
     // cada agente empieza un poco después que el anterior
     const inicio = SEGUNDOS_PREPARAR + i * 0.3;
     let momento = inicio;
@@ -26,7 +26,7 @@ function planificar(caso) {
     finComprobaciones = Math.max(finComprobaciones, momento);
     return { ...agente, comprobaciones, inicio, fin: momento };
   });
-  return { agentes, finComprobaciones, total: finComprobaciones + SEGUNDOS_FASE * 3 };
+  return { ejemplo, agentes, finComprobaciones, total: finComprobaciones + SEGUNDOS_FASE * 3 };
 }
 
 /* ---------- 2. Crear la pantalla ----------
@@ -41,13 +41,13 @@ function crearAnalisis() {
     <div class="investigacion">
       <div class="tarjeta">
         <h2>Progreso del diagnóstico</h2>
-        <p class="suave">Fases del análisis con agentes IA.</p>
+        <p class="suave">Fases del análisis con agentes.</p>
         <ol class="fases" id="fases"></ol>
       </div>
       <div class="tarjeta">
         <div class="agentes-cabecera">
           <div>
-            <h2>Actividad de los agentes IA</h2>
+            <h2>Actividad de los agentes</h2>
             <p class="suave">Ejecución en tiempo real del análisis.</p>
           </div>
           <span class="tiempo-real"><span class="luz"></span>Actividad en tiempo real</span>
@@ -84,7 +84,7 @@ const crearCirculo = (agente) =>
   </span>`;
 
 function prepararPantallaAnalisis() {
-  plan = planificar(casoElegido);
+  plan = planificar(ejemploQueToca(casoElegido));
   ultimoCambio = '';
   avisarMotores({ objetivo: 0, reiniciar: true });
 
@@ -108,8 +108,8 @@ function prepararPantallaAnalisis() {
       ${datoBarra('documento', 'Evidencias', '0', 'num-evidencias')}
     </div>`,
     `<div class="panel-agentes">
-      ${icono('ia')}
-      <span>Agentes IA activos<b id="agentes-activos">0 / ${plan.agentes.length}</b></span>
+      ${icono('capas')}
+      <span>Agentes activos<b id="agentes-activos">0 / ${plan.agentes.length}</b></span>
       <div class="circulos">${plan.agentes.map(crearCirculo).join('')}</div>
     </div>`,
   );
@@ -204,18 +204,20 @@ function empezarAnalisis() {
 
 function terminarAnalisis() {
   clearInterval(relojAnalisis);
+  const { ejemplo } = plan;
   const duracion = comoReloj(plan.total);
+  analisisHechos[casoElegido] = (analisisHechos[casoElegido] || 0) + 1;
   diagnosticoAbierto = {
-    caso: casoElegido,
+    ejemplo,
     texto: $('#descripcion').value.trim() || CASOS[casoElegido].descripcion,
     fecha: 'Ahora mismo',
     duracion,
   };
   diagnosticos.unshift(diagnosticoAbierto);
-  guardarInvestigacion(casoElegido, duracion);
+  guardarInvestigacion(ejemplo, duracion);
   escribirDescripcion('');
   // "replace" evita que el botón Atrás repita el análisis
-  location.replace('#/resultado/' + casoElegido);
+  location.replace('#/resultado/' + ejemplo);
 }
 
 /* ---------- Entrar en la pantalla ----------

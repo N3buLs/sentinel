@@ -10,7 +10,7 @@ const PANTALLAS = {
   inicio: mostrarInicio,
   diagnostico: mostrarDiagnostico,
   analisis: mostrarAnalisis, // #/analisis o #/analisis/6
-  resultado: mostrarResultado, // #/resultado/conectividad
+  resultado: mostrarResultado, // #/resultado/dns
   historial: () => mostrarHistorial(),
   informes: () => mostrarInformes(),
   config: () => mostrarConfiguracion(),

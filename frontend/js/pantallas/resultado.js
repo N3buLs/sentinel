@@ -1,36 +1,27 @@
 /* ============================================================
    PANTALLA: RESULTADO
    ------------------------------------------------------------
-   Tiene dos versiones:
-     - con causa: problema, gravedad, detalles y métricas
-     - sin causa: qué se ha comprobado y qué no se ha podido
-   Debajo, las dos enseñan recomendaciones y evidencias.
+   Arriba, la escala con los cuatro niveles de respuesta y el
+   problema. Lo que va debajo depende del nivel:
+     1 y 2 -> detalles, prueba y métricas de la causa
+     3     -> qué funciona y dónde está el fallo
+     4     -> qué está bien y qué no se ha podido mirar
+   Al final, siempre, recomendaciones y evidencias.
    ============================================================ */
 
 const tituloTarjeta = (nombreIcono, texto) =>
   `<h2 class="titulo-tarjeta">${icono(nombreIcono)}${texto}</h2>`;
 
-/* ---------- Versión sin causa clara ---------- */
-function crearSinCausa(resultado, evidencias) {
-  const linea = (dibujo, titulo, texto) =>
-    `<li>${icono(dibujo)}<span>${titulo}<small>${texto}</small></span></li>`;
-  return `<div class="tarjeta problema sin-gravedad">
-      <span class="icono-grande">${icono('lupa')}</span>
-      <div><h2>${resultado.titulo}</h2><p>${resultado.resumen}</p></div>
-    </div>
-    <div class="comprobado">
-      <div class="tarjeta lista-comprobado">
-        ${tituloTarjeta('visto', 'Qué se ha comprobado')}
-        <ul>${evidencias.map((e) => linea('visto', e.que, e.resultado)).join('')}</ul>
-      </div>
-      <div class="tarjeta lista-comprobado">
-        ${tituloTarjeta('info', 'Qué no se ha podido comprobar')}
-        <ul>${resultado.sinComprobar.map((e) => linea('info', e.que, e.motivo)).join('')}</ul>
-      </div>
-    </div>`;
-}
+/* ---------- Escala de los cuatro niveles, con el actual resaltado ---------- */
+const crearNiveles = (actual) =>
+  `<ol class="niveles" aria-label="Nivel de respuesta">${Object.entries(NIVELES)
+    .map(
+      ([numero, nivel]) =>
+        `<li ${+numero === actual ? 'aria-current="true"' : ''}><b>${numero}</b><span>${nivel.nombre}<small>${nivel.significado}</small></span></li>`,
+    )
+    .join('')}</ol>`;
 
-/* ---------- Versión con causa: gravedad ---------- */
+/* ---------- Gravedad ---------- */
 function crearGravedad({ gravedad }) {
   // el color de la caja cambia: amarillo si es leve, naranja (en el CSS) si es alta, rojo si es crítica
   const color = gravedad < 2 ? '#E5F779' : gravedad > 2 ? '#FFA98C' : '';
@@ -45,26 +36,56 @@ function crearGravedad({ gravedad }) {
   </div>`;
 }
 
-/* ---------- Versión con causa: problema, detalles y métricas ---------- */
-function crearConCausa(caso, resultado) {
+/* ---------- El problema. En el nivel 4 no hay avería, así que tampoco gravedad ---------- */
+function crearProblema(caso, resultado) {
+  const averia = resultado.nivel < 4;
+  return `<div class="tarjeta problema ${averia ? '' : 'sin-gravedad'}">
+    <span class="icono-grande">${icono(caso.icono)}</span>
+    <div><span class="etiqueta">${averia ? 'Problema 01 / ' : ''}${caso.nombre}</span><h2>${resultado.titulo}</h2><p>${resultado.resumen}</p></div>
+    ${averia ? crearGravedad(resultado) : ''}
+  </div>`;
+}
+
+/* ---------- Niveles 1 y 2: detalles, prueba y métricas ---------- */
+function crearCausa(resultado) {
   const metrica = (dibujo, nombre, valor) =>
     `<div><u>${icono(dibujo)}</u><span>${nombre}<b>${valor}</b></span></div>`;
-  const explicarRespaldo = `<button data-explicar="motivoRespaldo" aria-label="Por qué este respaldo">${icono('info')}</button>`;
-  return `<div class="tarjeta problema">
-      <span class="icono-grande">${icono(caso.icono)}</span>
-      <div><span class="etiqueta">Problema 01 / ${caso.nombre}</span><h2>${resultado.titulo}</h2><p>${resultado.resumen}</p></div>
-      ${crearGravedad(resultado)}
+  const explicarConfianza = `<button data-explicar="motivoConfianza" aria-label="Por qué esta confianza">${icono('info')}</button>`;
+  const tituloPrueba = resultado.nivel === 1 ? 'Prueba que lo confirma' : 'Falta para confirmarlo';
+  return `<div class="mitades">
+    <div class="tarjeta">
+      ${tituloTarjeta('documento', 'Detalles del problema')}
+      <p>${resultado.detalle}</p>
+      <p class="prueba"><b>${tituloPrueba}:</b> ${resultado.prueba}</p>
     </div>
-    <div class="mitades">
-      <div class="tarjeta">${tituloTarjeta('documento', 'Detalles del problema')}<p>${resultado.detalle}</p></div>
-      <div class="tarjeta">
-        ${tituloTarjeta('barras', 'Métricas clave')}
-        <div class="metricas">
-          ${resultado.metricas.map((m) => metrica(m.icono, m.nombre, m.valor)).join('')}
-          ${metrica('capas', 'Respaldo de la hipótesis', `${resultado.respaldo} ${explicarRespaldo}`)}
-        </div>
+    <div class="tarjeta">
+      ${tituloTarjeta('barras', 'Métricas clave')}
+      <div class="metricas">
+        ${resultado.metricas.map((m) => metrica(m.icono, m.nombre, m.valor)).join('')}
+        ${metrica('capas', `Confianza ${explicarConfianza}`, resultado.confianza)}
       </div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Niveles 3 y 4: dos listas, lo que está bien y lo que no ---------- */
+function crearListas(resultado, evidencias) {
+  const lista = (dibujo, titulo, lineas) =>
+    `<div class="tarjeta lista-comprobado">
+      ${tituloTarjeta(dibujo, titulo)}
+      <ul>${lineas.map(([que, texto]) => `<li>${icono(dibujo)}<span>${que}<small>${texto}</small></span></li>`).join('')}</ul>
     </div>`;
+  const comoLineas = (lista) => lista.map((e) => [e.que, e.resultado]);
+  const bien = comoLineas(evidencias.filter((e) => !e.relevante));
+  const mal =
+    resultado.nivel === 3
+      ? lista('aviso', 'Dónde está el fallo', comoLineas(evidencias.filter((e) => e.relevante)))
+      : lista(
+          'info',
+          'Qué no se ha podido comprobar',
+          resultado.sinComprobar.map((e) => [e.que, e.motivo]),
+        );
+  return `<div class="comprobado">${lista('visto', 'Qué funciona bien', bien)}${mal}</div>`;
 }
 
 /* ---------- Evidencias técnicas: cada una se abre para ver de dónde sale ---------- */
@@ -96,28 +117,26 @@ const crearEvidencias = (evidencias) =>
 
 /* ---------- Entrar en la pantalla ---------- */
 function mostrarResultado(clave) {
-  // si se llega escribiendo la dirección, se busca ese caso o se crea un ejemplo
-  if (CASOS[clave] && diagnosticoAbierto.caso !== clave)
-    diagnosticoAbierto = diagnosticos.find((diagnostico) => diagnostico.caso === clave) || {
-      caso: clave,
-      texto: CASOS[clave].descripcion,
+  // si se llega escribiendo la dirección, se busca ese ejemplo o se crea
+  if (EJEMPLOS[clave] && diagnosticoAbierto.ejemplo !== clave)
+    diagnosticoAbierto = diagnosticos.find((diagnostico) => diagnostico.ejemplo === clave) || {
+      ejemplo: clave,
+      texto: CASOS[EJEMPLOS[clave].caso].descripcion,
       fecha: 'Ejemplo',
       duracion: '00:12',
     };
 
-  const caso = CASOS[diagnosticoAbierto.caso];
-  const { resultado } = caso;
-  const evidencias = evidenciasDe(diagnosticoAbierto.caso);
-  const numAgentes = caso.agentes.length;
+  const { caso, agentes, resultado } = EJEMPLOS[diagnosticoAbierto.ejemplo];
+  const nivel = NIVELES[resultado.nivel];
+  const evidencias = evidenciasDe(diagnosticoAbierto.ejemplo);
+  const numAgentes = agentes.length;
 
-  $('#subtitulo').textContent = resultado.sinCausa
-    ? 'Análisis completado. No se ha podido identificar una causa.'
-    : 'Análisis completado. Se identificó el problema principal y las recomendaciones para resolverlo.';
+  $('#subtitulo').textContent = nivel.subtitulo;
 
   mostrarBarra(
     'terminado',
     `<div><span class="pildora">${icono('visto')}<span class="destacado">Análisis completado</span></span></div>
-    <h2>${resultado.sinCausa ? 'Sin causa clara' : '1 problema detectado'}</h2>
+    <h2>${nivel.barra}</h2>
     <p>${numAgentes} agentes · ${evidencias.length} evidencias analizadas</p>`,
     `<div class="datos-barra">
       ${datoBarra('cronometro', 'Tiempo total', diagnosticoAbierto.duracion)}
@@ -127,9 +146,11 @@ function mostrarResultado(clave) {
   );
 
   $('#resultado').innerHTML = `
-    ${resultado.sinCausa ? crearSinCausa(resultado, evidencias) : crearConCausa(caso, resultado)}
+    ${crearNiveles(resultado.nivel)}
+    ${crearProblema(CASOS[caso], resultado)}
+    ${resultado.nivel < 3 ? crearCausa(resultado) : crearListas(resultado, evidencias)}
     <div class="tarjeta recomendaciones">
-      ${tituloTarjeta('bombilla', resultado.sinCausa ? 'Qué puedes hacer ahora' : 'Recomendaciones')}
+      ${tituloTarjeta('bombilla', resultado.nivel === 4 ? 'Qué puedes hacer ahora' : 'Recomendaciones')}
       ${listaNumerada(resultado.recomendaciones)}
     </div>
     ${crearEvidencias(evidencias)}
@@ -144,5 +165,5 @@ function mostrarResultado(clave) {
 alPulsar('[data-exportar-resultado]', () => exportarResultado(diagnosticoAbierto));
 // los botones de información explican por qué se ha puesto ese nivel
 alPulsar('[data-explicar]', (boton) =>
-  mostrarAviso(CASOS[diagnosticoAbierto.caso].resultado[boton.dataset.explicar]),
+  mostrarAviso(EJEMPLOS[diagnosticoAbierto.ejemplo].resultado[boton.dataset.explicar]),
 );

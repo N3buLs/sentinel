@@ -55,7 +55,7 @@ function crearHistorial() {
         opciones: comoOpciones([
           ['', 'Todos los resultados'],
           ['0', 'Completado'],
-          ['2', 'No concluyente'],
+          ['2', 'Sin avería'],
         ]),
         alElegir: filtrarHistorial('resultado'),
       })}
@@ -106,7 +106,7 @@ const menuEntrada = (registro) =>
 
 function crearEntrada(registro, orden) {
   const abierta = registro.numero === estadoHistorial.abierta;
-  const sinCausa = registro.estado === 2;
+  const sinAveria = registro.estado === 2;
   return `<div class="entrada ${abierta ? 'abierta' : ''}" style="--orden:${orden}" data-numero="${registro.numero}">
     <div class="entrada-cabecera">
       <button class="entrada-boton" aria-expanded="${abierta}" data-abrir-entrada>
@@ -115,7 +115,7 @@ function crearEntrada(registro, orden) {
         <span class="entrada-icono">${icono(registro.icono)}</span>
         <span class="texto-doble"><b>${registro.titulo}</b><small>${registro.resumen}</small></span>
         ${etiquetaGravedad(registro.gravedad)}
-        <span class="entrada-estado ${sinCausa ? 'sin-causa' : ''}">${icono(sinCausa ? 'info' : 'visto-circulo')}${sinCausa ? 'Sin causa' : 'Completado'}</span>
+        <span class="entrada-estado ${sinAveria ? 'sin-averia' : ''}">${icono(sinAveria ? 'info' : 'visto-circulo')}${sinAveria ? 'Sin avería' : 'Completado'}</span>
         <span class="entrada-evidencias" title="Evidencias">${icono('documento')}${registro.numEvidencias}</span>
       </button>
       ${menuEntrada(registro)}

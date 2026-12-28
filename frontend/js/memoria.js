@@ -9,29 +9,33 @@
 /* ---------- Últimos diagnósticos ----------
    El primero de la lista es el que se ve en Inicio */
 const diagnosticos = [
-  { caso: 'rendimiento', texto: 'El ordenador va lento', fecha: 'Hoy, 10:24' },
-  { caso: 'conectividad', texto: 'No cargan las páginas web', fecha: 'Ayer, 18:40' },
-  { caso: 'otro', texto: 'Hace un ruido extraño al arrancar', fecha: '22/12/2026, 21:15' },
-  { caso: 'aplicaciones', texto: 'El editor se cierra solo', fecha: '20/12/2026, 09:32' },
-].map((diagnostico) => ({ ...diagnostico, duracion: '00:12' }));
+  { ejemplo: 'cpu', texto: 'El ordenador va lento', fecha: 'Hoy, 10:24', duracion: '00:12' },
+];
 
 // Tipo de problema elegido en Diagnóstico
 let casoElegido = 'rendimiento';
 // Diagnóstico que se enseña en la pantalla de resultado
 let diagnosticoAbierto = diagnosticos[0];
 
-/* ---------- Consultas sobre un caso ---------- */
+/* ---------- Qué ejemplo toca ----------
+   Al repetir un diagnóstico sale el siguiente ejemplo de ese tipo.
+   Así se pueden ver todos los niveles de respuesta */
+const analisisHechos = {}; // cuántos se han terminado de cada tipo
+function ejemploQueToca(caso) {
+  const { ejemplos } = CASOS[caso];
+  return ejemplos[(analisisHechos[caso] || 0) % ejemplos.length];
+}
+
+/* ---------- Consultas sobre un ejemplo ---------- */
 // Junta las comprobaciones de todos los agentes en una sola lista de evidencias
-const evidenciasDe = (caso) =>
-  CASOS[caso].agentes.flatMap((agente) =>
+const evidenciasDe = (ejemplo) =>
+  EJEMPLOS[ejemplo].agentes.flatMap((agente) =>
     agente.comprobaciones.map((comprobacion) => ({ ...comprobacion, agente: agente.nombre })),
   );
 
 // Las evidencias que llaman la atención van primero
 const relevantesPrimero = (evidencias) =>
   [...evidencias].sort((a, b) => (b.relevante ? 1 : 0) - (a.relevante ? 1 : 0));
-
-const conclusionDe = (caso) => CONCLUSIONES[CASOS[caso].resultado.respaldo] || SIN_CONCLUSION;
 
 /* ---------- Consultas sobre una investigación guardada ---------- */
 const buscarRegistro = (numero) => REGISTROS.find((registro) => registro.numero === +numero);
@@ -60,9 +64,10 @@ function coincide(registro, busqueda) {
 
 /* ---------- Guardar una investigación recién terminada ----------
    La añade al principio de la lista, así sale en Historial y en Informes */
-function guardarInvestigacion(caso, duracion) {
-  const { icono, nombre, resultado } = CASOS[caso];
-  const evidencias = evidenciasDe(caso);
+function guardarInvestigacion(ejemplo, duracion) {
+  const { caso, resultado } = EJEMPLOS[ejemplo];
+  const { icono, nombre } = CASOS[caso];
+  const evidencias = evidenciasDe(ejemplo);
   const ahora = new Date();
   const dosCifras = (numero) => String(numero).padStart(2, '0');
 
@@ -82,9 +87,9 @@ function guardarInvestigacion(caso, duracion) {
       })),
     hace: 0,
     hora: dosCifras(ahora.getHours()) + ':' + dosCifras(ahora.getMinutes()),
-    gravedad: resultado.sinCausa ? 0 : resultado.gravedad,
-    // sin causa: no concluyente. Gravedad crítica: con hallazgos. Lo demás: completado
-    estado: resultado.sinCausa ? 2 : resultado.gravedad > 2 ? 1 : 0,
+    // en el nivel 4 no hay avería, así que tampoco gravedad
+    gravedad: resultado.gravedad || 0,
+    estado: resultado.nivel === 4 ? 2 : 0,
     numero: REGISTROS[0].numero + 1,
     duracion,
   });

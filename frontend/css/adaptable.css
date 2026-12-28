@@ -135,6 +135,9 @@
   }
 
   /* Resultado */
+  .niveles {
+    grid-template-columns: 1fr 1fr;
+  }
   .problema {
     grid-template-columns: 11.3rem 1fr;
   }
@@ -388,6 +391,8 @@
   .medidores,
   .metricas,
   .comprobado,
+  .lista-comprobado:first-child ul,
+  .niveles,
   .problema,
   .panel-gravedad {
     grid-template-columns: minmax(0, 1fr);
@@ -511,15 +516,10 @@
     gap: 0.9rem 1.5rem;
     padding: 1rem 0;
   }
-  .ajuste .desplegable,
-  .ajustes-tarjeta:nth-child(even) .ajuste .desplegable,
-  .ruta,
-  .espacio,
-  #estado-conexion {
+  .ajuste .desplegable {
     width: 100%;
   }
   .ajuste .desplegable-boton,
-  .ruta,
   .repositorio {
     height: 4.6rem;
   }

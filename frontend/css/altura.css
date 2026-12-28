@@ -51,8 +51,7 @@
 @media (min-width: 1131px) {
   #diagnostico.activo,
   #analisis.activo,
-  #informes.activo,
-  #config.activo {
+  #informes.activo {
     display: flex;
     flex-direction: column;
   }
@@ -119,7 +118,7 @@
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
-    max-height: 11rem;
+    max-height: 15rem;
   }
   .agente > button {
     flex: 1 0 auto;
@@ -152,19 +151,6 @@
   }
   .contenido-pestana {
     flex: 1 0 auto;
-  }
-
-  /* Configuración: las filas de ajustes se separan por igual */
-  .ajustes {
-    flex: 1;
-  }
-  .ajustes-tarjeta {
-    display: flex;
-    flex-direction: column;
-  }
-  .ajuste {
-    flex: 1 0 auto;
-    max-height: 7.5rem;
   }
 }
 

@@ -90,14 +90,16 @@ function exportarInforme(registro, formato) {
 }
 
 /* ---------- Exportar desde Resultado, en Markdown ---------- */
-function exportarResultado({ caso, texto, fecha }) {
-  const { resultado } = CASOS[caso];
+function exportarResultado({ ejemplo, texto, fecha }) {
+  const { resultado } = EJEMPLOS[ejemplo];
   const sinComprobar = resultado.sinComprobar || [];
   const apartados = [
     ['Problema', [texto]],
     ['Conclusión', [resultado.titulo + '. ' + resultado.resumen]],
-    ['Respaldo de la hipótesis', [resultado.motivoRespaldo || 'No concluyente: faltan datos.']],
-    ['Evidencias', evidenciasDe(caso).map((e) => e.que + ': ' + e.resultado)],
+    ['Nivel de respuesta', [`${resultado.nivel} de 4. ${NIVELES[resultado.nivel].nombre}.`]],
+    // solo hay confianza cuando se propone una causa
+    ...(resultado.confianza ? [['Nivel de confianza', [resultado.motivoConfianza]]] : []),
+    ['Evidencias', evidenciasDe(ejemplo).map((e) => e.que + ': ' + e.resultado)],
     ['Recomendaciones', resultado.recomendaciones],
     ['Limitaciones', [resultado.limitacion, ...sinComprobar.map((e) => e.que + ': ' + e.motivo)]],
   ].map(([titulo, textos]) => {

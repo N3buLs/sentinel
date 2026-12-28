@@ -8,10 +8,10 @@ const crearOpciones = () =>
   Object.entries(CASOS)
     .map(
       ([clave, caso], i) =>
-        `<button class="opcion" role="radio" data-opcion="${clave}" style="--orden:${i}">
+        `<button class="opcion" role="radio" data-opcion="${clave}" style="--orden:${i}" ${caso.proximamente ? 'disabled' : ''}>
           ${icono(caso.icono)}
           <span><b>${caso.nombre}</b><small>${caso.descripcion}</small></span>
-          <span class="marca">${icono('visto')}</span>
+          ${caso.proximamente ? '<span class="proximamente">Próximamente</span>' : `<span class="marca">${icono('visto')}</span>`}
         </button>`,
     )
     .join('');

@@ -46,15 +46,16 @@ function moverCpu() {
 
 /* ---------- Último diagnóstico ---------- */
 function crearUltimo() {
-  const { caso, texto, fecha, duracion } = diagnosticos[0];
-  const [conclusion, color] = conclusionDe(caso);
+  const { ejemplo, texto, fecha, duracion } = diagnosticos[0];
+  const { caso, resultado } = EJEMPLOS[ejemplo];
+  const { nombre, color } = NIVELES[resultado.nivel];
   return `<h2 class="mayusculas">Último diagnóstico</h2>
     <div class="tarjeta tarjeta-ultimo">
       ${icono(CASOS[caso].icono)}
       <div>
         <b>${escapar(texto)}</b>
         <p class="suave">${fecha} &nbsp;·&nbsp; Duración: ${duracion}</p>
-        <span class="conclusion" style="--color:${color}">${conclusion}</span>
+        <span class="conclusion" style="--color:${color}">${nombre}</span>
       </div>
       <button class="boton" data-ultimo>Ver resultado ${icono('flecha-sube')}</button>
     </div>`;
@@ -74,7 +75,7 @@ function crearInicio() {
       <h2>¿Qué ocurre con tu equipo?</h2>
       <p class="suave">Describe el problema y comienza una investigación.</p>
       <form id="formulario-inicio">
-        <input type="text" id="problema-inicio" maxlength="300" aria-label="Describe el problema" placeholder="Ejemplo: mi ordenador va lento, las aplicaciones se cierran, ...">
+        <input type="text" id="problema-inicio" maxlength="300" aria-label="Describe el problema" placeholder="Ejemplo: mi ordenador va lento, no cargan las páginas web, ...">
         <button class="boton principal mayusculas">${icono('lupa')}Iniciar diagnóstico</button>
       </form>
     </div>
@@ -103,12 +104,15 @@ function prepararInicio() {
   crearInicio();
   setInterval(moverCpu, 2600);
 
-  // lo escrito aquí pasa a Diagnóstico, con el tipo de problema ya elegido
+  // lo escrito aquí pasa a Diagnóstico, con el tipo de problema ya elegido si está disponible
   $('#formulario-inicio').onsubmit = (evento) => {
     evento.preventDefault();
     const texto = $('#problema-inicio').value.trim();
     if (texto) {
-      casoElegido = adivinarCaso(texto);
+      const caso = adivinarCaso(texto);
+      if (CASOS[caso].proximamente)
+        mostrarAviso('De momento solo se puede analizar Rendimiento y Conectividad');
+      else casoElegido = caso;
       escribirDescripcion(texto);
     }
     $('#problema-inicio').value = '';
@@ -118,5 +122,5 @@ function prepararInicio() {
 
 alPulsar('[data-ultimo]', () => {
   diagnosticoAbierto = diagnosticos[0];
-  irA('resultado/' + diagnosticoAbierto.caso);
+  irA('resultado/' + diagnosticoAbierto.ejemplo);
 });

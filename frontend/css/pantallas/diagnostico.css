@@ -96,9 +96,26 @@
   right: 1.7rem;
   top: calc(50% - 1.6rem);
 }
+
+/* los tipos que llegarán más adelante: apagados y con su aviso arriba a la derecha */
 .opcion:disabled {
   cursor: default;
   background: var(--gris-suave);
+}
+.opcion:disabled > .icono,
+.opcion:disabled b,
+.opcion:disabled small {
+  color: #5d606b;
+}
+.opcion > .proximamente {
+  position: absolute;
+  right: 1.4rem;
+  top: 0.8rem;
+  border-radius: 9rem;
+  padding: 0.2rem 1.1rem;
+  background: #e3e4ea;
+  font-size: 1.45rem;
+  font-weight: 800;
 }
 
 /* ---------- Componentes que se van a revisar ---------- */

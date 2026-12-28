@@ -17,7 +17,7 @@ const CABECERAS = {
   diagnostico: ['DIAGNÓSTICO', 'Analiza una incidencia y encuentra su posible causa.'],
   analisis: [
     'Investigación en curso',
-    'SENTINEL está analizando tu equipo con agentes IA especializados.',
+    'SENTINEL está analizando tu equipo con agentes especializados.',
   ],
   resultado: ['Resultados del diagnóstico', ''],
   historial: [
@@ -50,16 +50,42 @@ const ICONOS_GRAVEDAD = ['visto-circulo', 'barras', 'aviso', 'aviso'];
 const COLORES_GRAVEDAD = ['#A8D400', '#C6D800', '#F9A51B', '#EE5A2C'];
 
 /* ---------- Estado de un informe, de 0 a 2 ---------- */
-const ESTADOS = ['Completado', 'Con hallazgos', 'No concluyente'];
+const ESTADOS = ['Completado', 'Con hallazgos', 'Sin avería'];
 const ICONOS_ESTADO = ['visto-circulo', 'aviso', 'info'];
 
-/* ---------- Conclusión según lo respaldada que esté la causa: [texto, color] ---------- */
-const CONCLUSIONES = {
-  Total: ['Causa confirmada', '#A8E400'],
-  Alto: ['Causa probable', '#F5A81C'],
-  Medio: ['Causa posible', '#F5A81C'],
+/* ---------- Los cuatro niveles de respuesta, del más preciso al menos ----------
+   nombre y significado: la escala de Resultado. color: la etiqueta de Inicio.
+   barra y subtitulo: lo que dice la parte de arriba de Resultado */
+const NIVELES = {
+  1: {
+    nombre: 'Causa confirmada',
+    significado: 'Hay una prueba que lo demuestra',
+    color: '#A8E400',
+    barra: '1 problema detectado',
+    subtitulo: 'Análisis completado. La causa está demostrada con una prueba.',
+  },
+  2: {
+    nombre: 'Causa probable',
+    significado: 'Lo más respaldado, sin confirmar',
+    color: '#F5A81C',
+    barra: '1 problema detectado',
+    subtitulo: 'Análisis completado. Esta es la causa más respaldada, falta confirmarla.',
+  },
+  3: {
+    nombre: 'Zona del fallo',
+    significado: 'Se sabe dónde está, no el motivo',
+    color: '#F5A81C',
+    barra: 'Zona del fallo localizada',
+    subtitulo: 'Análisis completado. Se sabe dónde está el fallo, pero no el motivo exacto.',
+  },
+  4: {
+    nombre: 'Descartado',
+    significado: 'Qué está bien y qué hacer ahora',
+    color: '#8A8C92',
+    barra: 'Sin avería en este momento',
+    subtitulo: 'Análisis completado. No se ha encontrado ninguna avería en lo que se ha comprobado.',
+  },
 };
-const SIN_CONCLUSION = ['No concluyente', '#8A8C92'];
 
 /* ---------- Tipos de evidencia: [icono, nombre] ---------- */
 const TIPOS_EVIDENCIA = {
