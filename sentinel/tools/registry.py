@@ -1,0 +1,119 @@
+"""Registro: la única puerta para usar una herramienta.
+
+Comprueba que existe, que ese agente puede usarla y que los datos son correctos.
+Después la ejecuta, oculta lo personal y devuelve hechos ya validados.
+"""
+
+import logging
+import time
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from itertools import count
+from typing import Any
+
+from pydantic import ValidationError
+
+from ..domain import Fact, Limitation, Source, ToolRun, ToolStatus
+from .catalog import CATALOG
+from .powershell import ScriptDenied, ScriptError, run_script
+from .redaction import redact
+from .spec import ToolSpec
+
+logger = logging.getLogger(__name__)
+
+# Lo que se le cuenta a la persona cuando una consulta no sale bien.
+REASONS = {
+    ToolStatus.DENIED: "Windows no ha dado permiso para leerlo",
+    ToolStatus.TIMEOUT: "La consulta ha tardado demasiado",
+    ToolStatus.FAILED: "La consulta ha fallado",
+}
+
+
+class ToolRejected(Exception):
+    """La petición no cumple las normas: no se ha ejecutado nada."""
+
+
+@dataclass(frozen=True)
+class ToolResult:
+    run: ToolRun
+    facts: list[Fact] = field(default_factory=list)
+    limitation: Limitation | None = None  # si no se pudo mirar: nunca cuenta como "está bien"
+
+
+class Registry:
+    """Uno por investigación, para que los números de sus consultas y hechos no se repitan."""
+
+    def __init__(self, catalog: Mapping[str, ToolSpec] = CATALOG) -> None:
+        self._catalog = catalog
+        self._run_numbers = count(1)
+        self._fact_numbers = count(1)
+
+    async def execute(
+        self, tool: str, agent: str, params: dict[str, Any] | None = None
+    ) -> ToolResult:
+        spec, clean_params = self._check(tool, agent, params or {})
+
+        # 1. Consultar
+        started_at, clock = datetime.now(UTC), time.perf_counter()
+        rows: list[Any] = []
+        try:
+            output = await run_script(spec.script, clean_params, spec.timeout_s)
+            rows = [spec.row.model_validate(row) for row in redact(output)]
+            status = ToolStatus.OK if rows else ToolStatus.EMPTY
+        except TimeoutError:
+            status = ToolStatus.TIMEOUT
+        except ScriptDenied:
+            status = ToolStatus.DENIED
+        except ScriptError as error:
+            logger.warning("%s: %s", tool, error)
+            status = ToolStatus.FAILED
+        except ValidationError as error:
+            # Se apunta qué campo falla, pero no su contenido.
+            fields = [item["loc"] for item in error.errors()]
+            logger.warning("%s: datos con otra forma en %s", tool, fields)
+            status = ToolStatus.FAILED
+
+        run = ToolRun(
+            id=f"R{next(self._run_numbers)}",
+            tool=tool,
+            agent=agent,
+            params=clean_params,
+            status=status,
+            source=Source.REAL,
+            started_at=started_at,
+            duration_ms=round((time.perf_counter() - clock) * 1000),
+        )
+
+        # 2. Si no se pudo mirar, se dice
+        if status in REASONS:
+            limitation = Limitation(subject=spec.label, reason=REASONS[status], run_id=run.id)
+            return ToolResult(run, limitation=limitation)
+
+        # 3. Convertir en hechos. Con una lista vacía también puede haber alguno
+        observed_at = datetime.now(UTC)
+        facts = [
+            Fact(
+                id=f"F{next(self._fact_numbers)}",
+                run_id=run.id,
+                observed_at=observed_at,
+                read_from=spec.label,
+                **content,
+            )
+            for content in spec.read(rows)
+        ]
+        return ToolResult(run, facts)
+
+    def _check(
+        self, tool: str, agent: str, params: dict[str, Any]
+    ) -> tuple[ToolSpec, dict[str, Any]]:
+        """Las tres preguntas antes de ejecutar nada."""
+        spec = self._catalog.get(tool)
+        if spec is None:
+            raise ToolRejected(f"la herramienta {tool!r} no está en el catálogo")
+        if agent not in spec.allowed_agents:
+            raise ToolRejected(f"el agente {agent!r} no puede usar {tool}")
+        try:
+            return spec, spec.params.model_validate(params).model_dump(mode="json")
+        except ValidationError as error:
+            raise ToolRejected(f"parámetros incorrectos para {tool}") from error

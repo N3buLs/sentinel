@@ -1,0 +1,151 @@
+"""Herramientas de red. Cada una tiene su script, la forma de sus datos y su lectura.
+
+Aquí solo se cuenta lo que se ve. Decidir qué significa es trabajo del motor de evidencias.
+"""
+
+from ipaddress import IPv4Address
+from typing import Any
+
+from pydantic import Field
+
+from ...domain.base import Strict
+from ..spec import ToolSpec
+
+NETWORK_ONLY = frozenset({"network"})
+
+
+# --- net.adapters: tarjetas de red ---
+
+BLUETOOTH = 10
+MEDIUMS = {8: "mobile", 9: "wifi", 14: "cable"}
+STATES = {"connected": "conectado", "disconnected": "sin conexión", "disabled": "desactivado"}
+
+
+class AdapterRow(Strict):
+    name: str
+    description: str
+    physical: bool
+    medium: int
+    admin: int
+    media: int
+
+
+def read_adapters(rows: list[AdapterRow]) -> list[dict[str, Any]]:
+    common = {"kind": "net.adapter", "category": "network", "label": "Adaptador de red"}
+    # Los virtuales (VMware, VPN...) y el Bluetooth no son los que conectan con el router.
+    adapters = [row for row in rows if row.physical and row.medium != BLUETOOTH]
+    if not adapters:
+        # Que no haya ninguno también es un hecho: explica por qué no hay conexión.
+        return [common | {
+            "kind": "net.no_adapter", "subject": "Equipo", "data": {},
+            "text": "No hay ninguna tarjeta de red", "relevant": True,
+        }]
+
+    facts = []
+    for row in adapters:
+        if row.admin == 2:
+            state = "disabled"
+        else:
+            state = "connected" if row.media == 1 else "disconnected"
+        facts.append(common | {
+            "subject": row.name,
+            "data": {
+                "state": state,
+                "medium": MEDIUMS.get(row.medium, "other"),
+                "description": row.description,
+            },
+            "text": f"{row.name} {STATES[state]}",
+            "relevant": state == "disabled",
+        })
+    return facts
+
+
+ADAPTERS = ToolSpec(
+    name="net.adapters",
+    label="Adaptadores de red",
+    script="net_adapters.ps1",
+    allowed_agents=NETWORK_ONLY,
+    timeout_s=15,
+    row=AdapterRow,
+    read=read_adapters,
+)
+
+
+# --- net.ip_config: dirección IP, puerta de enlace y DNS ---
+
+DUPLICATE = 2
+
+
+class AddressRow(Strict):
+    address: IPv4Address
+    prefix: int = Field(ge=0, le=32)
+    state: int
+
+
+class IpConfigRow(Strict):
+    name: str
+    physical: bool
+    dhcp: bool
+    addresses: list[AddressRow]
+    gateways: list[IPv4Address]
+    dns: list[IPv4Address]
+
+
+def read_ip_config(rows: list[IpConfigRow]) -> list[dict[str, Any]]:
+    facts = []
+    for row in rows:
+        # Un adaptador virtual solo importa si por él se sale a la red, como en una VPN.
+        if not row.physical and not row.gateways:
+            continue
+        common = {"subject": row.name, "category": "network"}
+        facts.append(common | {
+            "kind": "net.ip_address",
+            "label": "Dirección IP",
+            "data": {
+                "dhcp": row.dhcp,
+                "addresses": [
+                    {
+                        "address": str(item.address),
+                        "prefix": item.prefix,
+                        "automatic": item.address.is_link_local,  # 169.254: la pone Windows
+                        "duplicate": item.state == DUPLICATE,
+                    }
+                    for item in row.addresses
+                ],
+                "dns": [str(server) for server in row.dns],
+            },
+        } | describe_address(row.addresses))
+        gateways = [str(gateway) for gateway in row.gateways]
+        facts.append(common | {
+            "kind": "net.gateway",
+            "label": "Puerta de enlace",
+            "data": {"gateways": gateways},
+            "text": f"Puerta de enlace: {', '.join(gateways)}" if gateways
+                    else f"{row.name} no tiene puerta de enlace",
+            "relevant": not gateways,
+        })
+    return facts
+
+
+def describe_address(addresses: list[AddressRow]) -> dict[str, Any]:
+    """El texto de la dirección y si se sale de lo normal."""
+    if not addresses:
+        return {"text": "Sin dirección IP", "relevant": True}
+    for item in addresses:
+        if item.state == DUPLICATE:
+            return {"text": f"IP repetida en la red: {item.address}", "relevant": True}
+    for item in addresses:
+        if not item.address.is_link_local:
+            return {"text": f"Dirección IP: {item.address}", "relevant": False}
+    return {"text": f"IP provisional de Windows: {addresses[0].address}", "relevant": True}
+
+
+IP_CONFIG = ToolSpec(
+    name="net.ip_config",
+    label="Configuración IP",
+    script="net_ip_config.ps1",
+    allowed_agents=NETWORK_ONLY,
+    timeout_s=15,
+    row=IpConfigRow,
+    read=read_ip_config,
+)

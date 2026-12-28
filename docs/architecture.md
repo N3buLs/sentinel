@@ -1,7 +1,7 @@
 # Arquitectura de SENTINEL
 
 > [!IMPORTANT]
-> **Estado: aprobada el 2026-12-25.** FASE 2 en curso. De momento existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`) y el puente con sus eventos, que reproduce análisis simulados. Los agentes, las herramientas y las reglas todavía no están escritos.
+> **Estado: aprobada el 2026-12-25.** FASE 3 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos y las dos primeras herramientas reales (`sentinel/tools/`). La aplicación todavía reproduce análisis simulados: las herramientas aún no están conectadas a ella. Los agentes y las reglas no están escritos.
 
 ## 1. La idea en un dibujo
 
@@ -63,7 +63,8 @@ sentinel/                         ← repo
 │   ├── web_demo.py               (copia los escenarios para el navegador)
 │   ├── domain/                   modelos Pydantic; no depende de nada más
 │   ├── tools/
-│   │   ├── registry.py           catálogo, permisos y validación
+│   │   ├── registry.py           permisos, validación y ejecución
+│   │   ├── spec.py               la ficha de una herramienta
 │   │   ├── powershell.py         el único archivo que abre procesos
 │   │   ├── replay.py             responde con datos de un escenario
 │   │   ├── redaction.py          oculta datos personales
@@ -337,12 +338,13 @@ class ResolveDnsParams(Strict):
 
 RESOLVE_DNS = ToolSpec(
     name="net.resolve_dns",
-    description="Resuelve un nombre con el DNS configurado o con uno público",
-    params=ResolveDnsParams,
-    script="resolve_dns.ps1",
-    allowed_agents={"network"},
+    label="Consulta DNS",                    # lo que verá el usuario
+    script="net_resolve_dns.ps1",
+    allowed_agents=frozenset({"network"}),
     timeout_s=10,
-    collects="Respuesta del servidor DNS",   # lo que verá el usuario
+    params=ResolveDnsParams,
+    row=DnsRow,                              # cómo tiene que ser cada resultado
+    read=read_dns,                           # lo convierte en hechos
 )
 ```
 
@@ -356,8 +358,10 @@ RESOLVE_DNS = ToolSpec(
 
 **Capas de seguridad:**
 - Los scripts son **archivos fijos del repo**. Nadie monta comandos juntando textos.
+- Python lee el script y se lo pasa entero a PowerShell. No se abre como archivo `.ps1` porque muchos Windows no lo permiten, y así no hay que tocar ese ajuste del equipo.
 - Los parámetros viajan **como datos** (JSON en una variable de entorno), nunca dentro del comando.
-- Un test analiza los scripts y falla si aparece un comando que no esté en la lista permitida (`Get-*`, `Resolve-DnsName`, `Test-NetConnection` y los de dar formato).
+- Un test analiza los scripts **sin ejecutarlos** y falla si aparece un comando que no esté en la lista permitida. Ahora son `Get-Net*`, `Get-Dns*` y los de dar formato; se amplía con cada herramienta. Tampoco deja guardar archivos ni usar funciones de .NET.
+- Si una consulta no sale bien, se convierte en una limitación: nunca cuenta como "está bien".
 - Se ejecuta con los permisos normales del usuario. **Nunca pide administrador.**
 - Los nombres de servicio tienen que existir en la lista de servicios leída antes.
 
@@ -365,6 +369,8 @@ RESOLVE_DNS = ToolSpec(
 > **Solo lectura no significa sin tráfico.** Resolver nombres o probar una conexión envía paquetes. Los destinos son una lista corta y fija, más el host que escriba el usuario, y se muestran antes de empezar.
 
 ### Catálogo inicial
+
+Ya funcionan `net.adapters` y `net.ip_config`. El límite de consultas (paso 4) llegará con el Orchestrator.
 
 | Herramienta | Consulta |
 | --- | --- |
@@ -485,7 +491,7 @@ En modo demo aparece siempre la etiqueta **Datos simulados**.
 | La interfaz se diseña con datos que luego no son así | Los datos simulados de la FASE 2 usan ya los modelos definitivos |
 | Otro Windows responde distinto | Números en vez de textos, y test en GitHub con Windows en inglés |
 | Diagnóstico equivocado con mucha seguridad | "Confirmada" exige su prueba, y siempre hay Limitaciones |
-| El antivirus sospecha de los PowerShell | Scripts visibles, sin codificar ni saltarse la política de ejecución |
+| El antivirus sospecha de los PowerShell | Scripts visibles y sin codificar, y ningún ajuste del equipo cambiado |
 
 ---
 
