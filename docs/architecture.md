@@ -1,7 +1,7 @@
 # Arquitectura de SENTINEL
 
 > [!IMPORTANT]
-> **Estado: aprobada el 2026-12-25.** FASE 2 en curso. De momento existen la ventana, la interfaz (`frontend/`), con datos simulados, y los modelos de datos (`sentinel/domain/`). El resto de la parte de Python todavía no está escrito.
+> **Estado: aprobada el 2026-12-25.** FASE 2 en curso. De momento existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`) y el puente con sus eventos, que reproduce análisis simulados. Los agentes, las herramientas y las reglas todavía no están escritos.
 
 ## 1. La idea en un dibujo
 
@@ -57,6 +57,9 @@ sentinel/                         ← repo
 │   ├── app.py                    (crea la ventana)
 │   ├── window_frame.py           (quita la barra de título de Windows)
 │   ├── bridge.py                 (lo ÚNICO que ve JavaScript)
+│   ├── runner.py                 (investiga en segundo plano)
+│   ├── events.py                 (avisos numerados para la pantalla)
+│   ├── scenarios.py              (carga las averías simuladas)
 │   ├── domain/                   modelos Pydantic; no depende de nada más
 │   ├── tools/
 │   │   ├── registry.py           catálogo, permisos y validación
@@ -101,6 +104,8 @@ sentinel/                         ← repo
 | `get_system_status()` | Resumen del sistema de Inicio y si hay Ollama |
 | `minimize()` / `toggle_maximize()` / `close()` | Botones de la ventana |
 
+Ya funcionan los botones de la ventana, `start_investigation` (solo con el escenario), `cancel_investigation` y `get_events`. Las demás se añaden cuando haya datos que devolver.
+
 **Python avisa a JavaScript** con eventos numerados:
 
 ```json
@@ -108,9 +113,10 @@ sentinel/                         ← repo
  "data": {"tool": "net.resolve_dns", "status": "ok", "duration_ms": 412}}
 ```
 
-Tipos: `investigation.*`, `agent.started/finished`, `tool.started/finished`, `evidence.added`, `hypothesis.updated`.
+Tipos: `investigation.started/phase/finished/cancelled/failed`, `agent.started/finished`, `tool.started/finished`, `evidence.added`, `hypothesis.updated`.
 
 - La investigación corre en un hilo con su bucle `asyncio`, para que la ventana no se congele.
+- En un navegador no hay Python: la página se manda a sí misma los mismos eventos, solo como demostración.
 - El número `seq` permite detectar si se ha perdido un evento y pedirlo.
 - **La pantalla solo dibuja eventos.** Así es imposible enseñar actividad que no ha ocurrido. El progreso es "5 de 9 comprobaciones", no un porcentaje inventado.
 - **Los pasos de "Analizando tu ordenador" salen de esos eventos.** Como hay agentes que trabajan a la vez, puede haber varios pasos activos, y un paso que no hace falta se marca como omitido.

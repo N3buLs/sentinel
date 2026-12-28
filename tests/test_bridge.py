@@ -1,5 +1,7 @@
 """Tests del puente. Usan una ventana falsa: no se abre nada en pantalla."""
 
+import json
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -25,7 +27,7 @@ class FakeEvent:
 class FakeWindow:
     def __init__(self):
         self.calls = []
-        self.events = SimpleNamespace(maximized=FakeEvent(), restored=FakeEvent())
+        self.events = SimpleNamespace(maximized=FakeEvent(), restored=FakeEvent(), closing=FakeEvent())
 
     def run_js(self, code):
         self.calls.append(code)
@@ -60,7 +62,10 @@ def bridge(window):
 def test_page_can_only_use_the_agreed_functions(bridge):
     # Seguridad: si alguien añade una función al puente, este test obliga a revisarlo.
     visible = {name for name in dir(bridge) if not name.startswith("_")}
-    assert visible == {"minimize", "toggle_maximize", "close"}
+    assert visible == {
+        "minimize", "toggle_maximize", "close",
+        "start_investigation", "cancel_investigation", "get_events",
+    }
 
 
 def test_minimize_and_close(bridge, window):
@@ -80,3 +85,27 @@ def test_maximize_button_alternates(bridge, window):
         "restore", "marcarMaximizada(false)",
         "maximize",
     ]
+
+
+def test_events_reach_the_page_as_data(bridge, window):
+    id = bridge.start_investigation("dns")
+    bridge.cancel_investigation(id)
+    # Se espera a que el hilo cuente que ha terminado.
+    deadline = time.monotonic() + 5
+    while not any("cancelled" in str(call) for call in window.calls):
+        assert time.monotonic() < deadline, "no ha llegado el aviso de cancelación"
+        time.sleep(0.01)
+
+    sent = [json.loads(call.removeprefix("recibirEvento(")[:-1]) for call in window.calls]
+    assert sent == bridge.get_events(id, 0)
+    assert bridge.get_events(id, len(sent)) == []
+
+
+def test_closing_the_window_cancels_the_investigation(bridge, window):
+    id = bridge.start_investigation("dns")
+    window.events.closing.fire()
+    deadline = time.monotonic() + 5
+    while not bridge.get_events(id, 0) or bridge.get_events(id, 0)[-1]["type"] != "investigation.cancelled":
+        assert time.monotonic() < deadline, "la investigación sigue en marcha"
+        time.sleep(0.01)
+    assert not any("cancelled" in call for call in window.calls)  # ya no hay página

@@ -1,0 +1,14 @@
+{
+  "agents": {
+    "system": [
+      {"tool": "system.cpu_memory", "duration_ms": 3200, "evidence": 3},
+      {"tool": "system.top_processes", "duration_ms": 1900},
+      {"tool": "system.disk_activity", "duration_ms": 1300},
+      {"tool": "system.disk_space", "duration_ms": 900}
+    ],
+    "event": [
+      {"tool": "event.disk_errors", "duration_ms": 2300},
+      {"tool": "event.app_hangs", "duration_ms": 1700}
+    ]
+  }
+}

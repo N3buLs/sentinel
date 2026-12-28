@@ -32,16 +32,34 @@ const CABECERAS = {
 };
 
 /* ---------- Fases de una investigación ----------
-   nombre: lo que sale en la lista. ahora: la frase de la barra negra */
+   clave: cómo la llama Python. nombre: lo que sale en la lista.
+   ahora: la frase de la barra negra */
 const FASES = [
-  { nombre: 'Inicializando agentes', ahora: 'Preparando los agentes que hacen falta...' },
   {
+    clave: 'starting',
+    nombre: 'Inicializando agentes',
+    ahora: 'Preparando los agentes que hacen falta...',
+  },
+  {
+    clave: 'collecting',
     nombre: 'Analizando componentes',
     ahora: 'Investigando la incidencia y recopilando evidencias...',
   },
-  { nombre: 'Correlacionando evidencias', ahora: 'Relacionando las evidencias entre sí...' },
-  { nombre: 'Identificando causa raíz', ahora: 'Evaluando las posibles causas...' },
-  { nombre: 'Generando recomendación', ahora: 'Preparando el resultado...' },
+  {
+    clave: 'correlating',
+    nombre: 'Correlacionando evidencias',
+    ahora: 'Relacionando las evidencias entre sí...',
+  },
+  {
+    clave: 'evaluating',
+    nombre: 'Identificando causa raíz',
+    ahora: 'Evaluando las posibles causas...',
+  },
+  {
+    clave: 'reporting',
+    nombre: 'Generando recomendación',
+    ahora: 'Preparando el resultado...',
+  },
 ];
 
 /* ---------- Gravedad, de 0 a 3: nombre, icono y color en la escala ---------- */

@@ -1,41 +1,59 @@
 /* ============================================================
    PANTALLA: ANÁLISIS EN CURSO
    ------------------------------------------------------------
-   Es una simulación: primero se calcula a qué segundo termina
-   cada comprobación (planificar) y luego se pinta la pantalla
-   según el tiempo que ha pasado (pintarAnalisis).
-   En la aplicación real, los avances llegarán desde Python.
+   Solo dibuja los eventos que recibe: si dice que un agente ha
+   terminado, es porque ha llegado ese aviso. Llegan de Python en
+   la aplicación y de una demostración en el navegador (js/conexion).
+
+   Cada evento cambia el "avance" y después se pinta la pantalla.
    ============================================================ */
 
-/* ---------- 1. Plan: cuándo empieza y termina cada comprobación ---------- */
-const SEGUNDOS_PREPARAR = 1.1; // lo que tarda la primera fase
-const SEGUNDOS_COMPROBACION = 0.8; // duración media de cada comprobación
-const SEGUNDOS_FASE = 1.3; // cada una de las tres últimas fases
+/* ---------- 1. El avance: lo que se sabe del análisis ---------- */
+let avance; // lo que han contado los eventos hasta ahora
+let relojAnalisis; // cuenta los segundos en pantalla
+let pararAnalisis = null; // cancela el análisis en marcha, si hay uno
 
-function planificar(ejemplo) {
-  let finComprobaciones = 0;
-  const agentes = EJEMPLOS[ejemplo].agentes.map((agente, i) => {
-    // cada agente empieza un poco después que el anterior
-    const inicio = SEGUNDOS_PREPARAR + i * 0.3;
-    let momento = inicio;
-    const comprobaciones = agente.comprobaciones.map((comprobacion, j) => {
-      // no todas duran igual, para que parezca real
-      momento += SEGUNDOS_COMPROBACION * (1.15 + ((i * 3 + j * 5) % 4) * 0.3);
-      return { ...comprobacion, momento };
-    });
-    finComprobaciones = Math.max(finComprobaciones, momento);
-    return { ...agente, comprobaciones, inicio, fin: momento };
-  });
-  return { ejemplo, agentes, finComprobaciones, total: finComprobaciones + SEGUNDOS_FASE * 3 };
+const FASES_FINALES = 3; // las que van después de consultar
+
+function avanceNuevo(ejemplo) {
+  const agentes = EJEMPLOS[ejemplo].agentes.map((agente) => ({
+    ...agente,
+    estado: 'espera', // después, trabajando y terminado
+    consultas: 0,
+    totalConsultas: 0,
+    evidencias: 0,
+  }));
+  return { ejemplo, agentes, fase: 0 };
 }
 
-/* ---------- 2. Crear la pantalla ----------
+/* ---------- 2. Qué cambia con cada evento ---------- */
+function aplicarEvento({ type, agent, data }) {
+  const agente = avance.agentes.find(({ clave }) => clave === agent);
+  if (type === 'investigation.started')
+    avance.agentes.forEach((otro) => (otro.totalConsultas = data.tools[otro.clave]));
+  else if (type === 'agent.started') {
+    agente.estado = 'trabajando';
+    avance.fase = 1;
+  } else if (type === 'tool.finished') agente.consultas++;
+  else if (type === 'evidence.added') agente.evidencias++;
+  else if (type === 'agent.finished') agente.estado = 'terminado';
+  else if (type === 'investigation.phase')
+    avance.fase = FASES.findIndex(({ clave }) => clave === data.phase);
+}
+
+const sumar = (dato) => avance.agentes.reduce((suma, agente) => suma + agente[dato], 0);
+
+// Pasos hechos entre pasos totales: las consultas y las tres últimas fases
+function porcentajeTotal(terminado) {
+  if (terminado) return 100;
+  const hechos = sumar('consultas') + Math.max(0, avance.fase - 2);
+  const total = sumar('totalConsultas') + FASES_FINALES;
+  return Math.round((100 * hechos) / total);
+}
+
+/* ---------- 3. Crear la pantalla ----------
    crearAnalisis hace la parte fija, una sola vez. prepararPantallaAnalisis
    pone las fases y los agentes cada vez que empieza un análisis */
-let plan;
-let ultimoCambio; // sirve para no repintar cuando nada ha cambiado
-let relojAnalisis;
-
 function crearAnalisis() {
   $('#analisis').innerHTML = `
     <div class="investigacion">
@@ -84,14 +102,13 @@ const crearCirculo = (agente) =>
   </span>`;
 
 function prepararPantallaAnalisis() {
-  plan = planificar(ejemploQueToca(casoElegido));
-  ultimoCambio = '';
+  avance = avanceNuevo(ejemploQueToca(casoElegido));
   avisarMotores({ objetivo: 0, reiniciar: true });
 
   $('#fases').innerHTML = FASES.map(
     (fase) => `<li><span>${icono('visto')}</span>${fase.nombre}</li>`,
   ).join('');
-  $('#agentes').innerHTML = plan.agentes.map(crearAgente).join('');
+  $('#agentes').innerHTML = avance.agentes.map(crearAgente).join('');
   cambiarBotonDetalles(false);
 
   mostrarBarra(
@@ -109,103 +126,119 @@ function prepararPantallaAnalisis() {
     </div>`,
     `<div class="panel-agentes">
       ${icono('capas')}
-      <span>Agentes activos<b id="agentes-activos">0 / ${plan.agentes.length}</b></span>
-      <div class="circulos">${plan.agentes.map(crearCirculo).join('')}</div>
+      <span>Agentes activos<b id="agentes-activos">0 / ${avance.agentes.length}</b></span>
+      <div class="circulos">${avance.agentes.map(crearCirculo).join('')}</div>
     </div>`,
   );
 }
 
-/* ---------- 3. Pintar un agente en un momento dado ----------
-   Devuelve cuántas comprobaciones ha terminado */
-function pintarAgente(agente, i, segundos) {
-  const fila = $$('#agentes .agente')[i];
-  const hechas = agente.comprobaciones.filter((c) => c.momento <= segundos).length;
-  const terminado = hechas === agente.comprobaciones.length;
-  const trabajando = segundos >= agente.inicio && !terminado;
+/* ---------- 4. Pintar un agente ---------- */
+const TEXTOS_ESTADO = {
+  espera: ['reloj', 'En espera'],
+  trabajando: ['cargando', 'En curso'],
+  terminado: ['visto', 'Completado'],
+};
 
-  // porcentaje: cambia continuamente
-  const parte = (segundos - agente.inicio) / (agente.fin - agente.inicio);
-  const porcentaje = Math.round(100 * Math.max(0, Math.min(1, parte)));
+function pintarAgente(agente, i) {
+  const fila = $$('#agentes .agente')[i];
+  const { estado, consultas, totalConsultas } = agente;
+  const trabajando = estado === 'trabajando';
+
+  // progreso: consultas terminadas entre consultas totales
+  const porcentaje = totalConsultas ? Math.round((100 * consultas) / totalConsultas) : 0;
   fila.querySelector('em').textContent = porcentaje + '%';
   fila.querySelector('.mini-progreso i').style.width = porcentaje + '%';
   const circulo = $$('.circulo')[i];
   circulo.querySelector('.circulo-avance').style.strokeDashoffset = 100 - porcentaje;
-  circulo.className = 'circulo' + (terminado ? ' completo' : trabajando ? ' trabajando' : '');
+  circulo.classList.toggle('trabajando', trabajando);
+  circulo.classList.toggle('completo', estado === 'terminado');
 
-  // lo demás solo se toca cuando cambia de situación
-  const situacion = hechas + '|' + trabajando;
-  if (fila.dataset.situacion === situacion) return hechas;
-  fila.dataset.situacion = situacion;
-  fila.classList.toggle('trabajando', trabajando);
-  const [frase, dibujo, texto] = terminado
-    ? ['Comprobaciones terminadas', 'visto', 'Completado']
-    : trabajando
-      ? [agente.tarea, 'cargando', 'En curso']
-      : ['Esperando turno...', 'reloj', 'En espera'];
-  fila.querySelector('small').textContent = frase;
-  fila.querySelector('.etiqueta').innerHTML = icono(dibujo) + texto;
-
-  // añade al registro las comprobaciones nuevas
-  const registro = fila.querySelector('.registro');
-  while (registro.children.length < hechas) {
-    const { que, resultado, relevante } = agente.comprobaciones[registro.children.length];
-    registro.insertAdjacentHTML(
-      'beforeend',
-      `<li class="${relevante ? 'relevante' : ''}">${que}: ${resultado}</li>`,
-    );
+  // la frase y la etiqueta solo se tocan cuando cambia de estado
+  if (fila.dataset.estado !== estado) {
+    fila.dataset.estado = estado;
+    fila.classList.toggle('trabajando', trabajando);
+    const [dibujo, texto] = TEXTOS_ESTADO[estado];
+    const frases = {
+      espera: 'Esperando turno...',
+      trabajando: agente.tarea,
+      terminado: 'Comprobaciones terminadas',
+    };
+    fila.querySelector('small').textContent = frases[estado];
+    fila.querySelector('.etiqueta').innerHTML = icono(dibujo) + texto;
   }
-  return hechas;
+
+  // añade al registro las evidencias nuevas
+  const registro = fila.querySelector('.registro');
+  agente.comprobaciones
+    .slice(registro.children.length, agente.evidencias)
+    .forEach(({ que, resultado, relevante }) =>
+      registro.insertAdjacentHTML(
+        'beforeend',
+        `<li class="${relevante ? 'relevante' : ''}">${que}: ${resultado}</li>`,
+      ),
+    );
 }
 
-/* ---------- 4. Pintar toda la pantalla en un momento dado ---------- */
-function faseEn(segundos) {
-  if (segundos < SEGUNDOS_PREPARAR) return 0;
-  if (segundos < plan.finComprobaciones) return 1;
-  return Math.min(4, 2 + Math.floor((segundos - plan.finComprobaciones) / SEGUNDOS_FASE));
-}
+/* ---------- 5. Pintar toda la pantalla ---------- */
+const comoReloj = (segundos) => {
+  const dosCifras = (numero) => String(numero).padStart(2, '0');
+  return dosCifras(Math.floor(segundos / 60)) + ':' + dosCifras(Math.floor(segundos % 60));
+};
 
-const comoReloj = (segundos) => '00:' + String(Math.floor(segundos)).padStart(2, '0');
+function pintarAnalisis(terminado) {
+  const { agentes, fase } = avance;
+  agentes.forEach(pintarAgente);
 
-function pintarAnalisis(segundos) {
-  let evidencias = 0;
-  plan.agentes.forEach((agente, i) => (evidencias += pintarAgente(agente, i, segundos)));
-  const activos = plan.agentes.filter((agente) => segundos >= agente.inicio).length;
-
-  const porcentaje = Math.round(100 * Math.min(1, segundos / plan.total));
-  $('#tiempo').textContent = comoReloj(segundos);
+  const porcentaje = porcentajeTotal(terminado);
   $('#porcentaje').textContent = porcentaje + '%';
   $('.progreso i').style.width = porcentaje + '%';
   $('.progreso').setAttribute('aria-valuenow', porcentaje);
   avisarMotores({ objetivo: porcentaje / 100 });
 
-  const fase = faseEn(segundos);
-  const cambio = [fase, evidencias, activos].join('|');
-  if (cambio === ultimoCambio) return;
-  ultimoCambio = cambio;
   $$('#fases li').forEach(
     (linea, i) => (linea.className = i < fase ? 'hecha' : i === fase ? 'actual' : ''),
   );
   $('#fase-actual').textContent = FASES[fase].ahora;
   $('#fase-numero').textContent = `${fase + 1} de ${FASES.length}`;
-  $('#num-evidencias').textContent = evidencias;
-  $('#agentes-activos').textContent = activos + ' / ' + plan.agentes.length;
+  $('#num-evidencias').textContent = sumar('evidencias');
+  const activos = agentes.filter(({ estado }) => estado !== 'espera').length;
+  $('#agentes-activos').textContent = activos + ' / ' + agentes.length;
+  if (quieto) pintarGraficas();
 }
 
-/* ---------- 5. Hacer avanzar el análisis hasta el final ---------- */
-function empezarAnalisis() {
+/* ---------- 6. Empezar, seguir y terminar ---------- */
+function mostrarAnalisis() {
+  prepararPantallaAnalisis();
+  pintarAnalisis();
   const inicio = performance.now();
-  relojAnalisis = setInterval(() => {
-    const segundos = (performance.now() - inicio) / 1000;
-    pintarAnalisis(Math.min(segundos, plan.total));
-    if (quieto) pintarGraficas();
-    if (segundos >= plan.total + 0.4) terminarAnalisis();
-  }, 80);
+  relojAnalisis = setInterval(
+    () => ($('#tiempo').textContent = comoReloj((performance.now() - inicio) / 1000)),
+    250,
+  );
+  const analizar = enAplicacion ? analizarConPython : analizarEnNavegador;
+  pararAnalisis = analizar(avance.ejemplo, recibirAvance);
 }
 
-function terminarAnalisis() {
-  clearInterval(relojAnalisis);
-  const { ejemplo } = plan;
-  const duracion = comoReloj(plan.total);
+function recibirAvance(evento) {
+  // Python también cancela por su cuenta, por ejemplo si se empieza otro análisis
+  if (['investigation.failed', 'investigation.cancelled'].includes(evento.type)) {
+    irA('diagnostico');
+    mostrarAviso('El análisis se ha interrumpido. Vuelve a intentarlo');
+    return;
+  }
+  aplicarEvento(evento);
+  const terminado = evento.type === 'investigation.finished';
+  pintarAnalisis(terminado);
+  if (terminado) {
+    clearInterval(relojAnalisis);
+    // medio segundo para que se vea la barra llena
+    relojAnalisis = setTimeout(() => terminarAnalisis(evento.data.duration_ms), 500);
+  }
+}
+
+function terminarAnalisis(milisegundos) {
+  const { ejemplo } = avance;
+  const duracion = comoReloj(milisegundos / 1000);
   analisisHechos[casoElegido] = (analisisHechos[casoElegido] || 0) + 1;
   diagnosticoAbierto = {
     ejemplo,
@@ -220,13 +253,11 @@ function terminarAnalisis() {
   location.replace('#/resultado/' + ejemplo);
 }
 
-/* ---------- Entrar en la pantalla ----------
-   Con un número (#/analisis/6) se queda parada en ese segundo: útil para probar */
-function mostrarAnalisis(segundo) {
-  prepararPantallaAnalisis();
-  if (segundo) return pintarAnalisis(+segundo);
-  pintarAnalisis(0);
-  empezarAnalisis();
+// Al cambiar de pantalla: para los relojes y, si seguía en marcha, cancela el análisis
+function dejarAnalisis() {
+  clearInterval(relojAnalisis);
+  if (pararAnalisis) pararAnalisis();
+  pararAnalisis = null;
 }
 
 /* ---------- Botones ---------- */

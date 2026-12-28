@@ -9,7 +9,7 @@
 const PANTALLAS = {
   inicio: mostrarInicio,
   diagnostico: mostrarDiagnostico,
-  analisis: mostrarAnalisis, // #/analisis o #/analisis/6
+  analisis: mostrarAnalisis,
   resultado: mostrarResultado, // #/resultado/dns
   historial: () => mostrarHistorial(),
   informes: () => mostrarInformes(),
@@ -49,7 +49,7 @@ alPulsar('[data-ir]', (boton) => irA(boton.dataset.ir));
 /* ---------- Enseñar la pantalla que dice la dirección ---------- */
 let primeraVez = true;
 function mostrarPantalla() {
-  clearInterval(relojAnalisis); // si había un análisis en marcha, se para
+  dejarAnalisis(); // si había un análisis en marcha, se cancela
 
   let [pantalla, dato] = location.hash.replace(/^#\/?/, '').split('/');
   if (!PANTALLAS[pantalla]) pantalla = primeraVez ? ajustes.pantallaInicial : 'inicio';

@@ -207,7 +207,7 @@
   width: 0;
   border-radius: 1rem;
   background: linear-gradient(90deg, #a8e400, #beeb00);
-  transition: width 0.2s linear;
+  transition: width 0.6s var(--suavidad);
 }
 .agente canvas {
   width: 8rem;

@@ -12,6 +12,7 @@
 
    Cada comprobación de un agente es también una evidencia:
      que, resultado, origen, tipo y si llama la atención (relevante)
+   Su orden es el de las consultas de scenarios/*.json.
 
    El resultado cambia según su nivel (los nombres, en textos.js):
      1 y 2 -> detalle, metricas, confianza y prueba
@@ -19,10 +20,10 @@
      4     -> sinComprobar: lo que no se ha podido mirar
    ============================================================ */
 
-/* ---------- Los tres agentes ---------- */
-const AGENTE_SISTEMA = { nombre: 'Agente de sistema', icono: 'cpu' };
-const AGENTE_EVENTOS = { nombre: 'Agente de eventos', icono: 'lista' };
-const AGENTE_RED = { nombre: 'Agente de red', icono: 'wifi' };
+/* ---------- Los tres agentes. clave: cómo los llama Python en sus eventos ---------- */
+const AGENTE_SISTEMA = { clave: 'system', nombre: 'Agente de sistema', icono: 'cpu' };
+const AGENTE_EVENTOS = { clave: 'event', nombre: 'Agente de eventos', icono: 'lista' };
+const AGENTE_RED = { clave: 'network', nombre: 'Agente de red', icono: 'wifi' };
 
 /* ---------- Comprobaciones que se repiten en Conectividad ---------- */
 const RED_CORRECTA = [
@@ -160,17 +161,17 @@ const EJEMPLOS = {
             relevante: true,
           },
           {
+            que: 'Memoria disponible',
+            resultado: '9,1 GB libres de 15,7 GB',
+            origen: 'Memoria del sistema (CIM)',
+            tipo: 'metrica',
+          },
+          {
             que: 'Proceso con más consumo',
             resultado: 'UpdateService.exe usa el 78 % de la CPU',
             origen: 'Lista de procesos (CIM)',
             tipo: 'proceso',
             relevante: true,
-          },
-          {
-            que: 'Memoria disponible',
-            resultado: '9,1 GB libres de 15,7 GB',
-            origen: 'Memoria del sistema (CIM)',
-            tipo: 'metrica',
           },
           {
             que: 'Actividad del disco',

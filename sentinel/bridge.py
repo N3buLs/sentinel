@@ -4,7 +4,12 @@ Cada función sin guion bajo delante se puede llamar desde la página con
 window.pywebview.api.nombre(). Por eso aquí solo está lo imprescindible.
 """
 
+from typing import Any
+
 import webview
+
+from .events import Event
+from .runner import Runner
 
 
 class Bridge:
@@ -14,12 +19,20 @@ class Bridge:
         # El guion bajo evita que la página pueda llegar a estos datos.
         self._window: webview.Window | None = None
         self._maximized = False
+        self._closing = False
+        self._runner = Runner(self._send_event)
 
     def _attach(self, window: webview.Window) -> None:
-        """Une el puente con su ventana y se entera de cuándo cambia de tamaño."""
+        """Une el puente con su ventana y se entera de lo que le pasa."""
         self._window = window
         window.events.maximized += lambda: self._set_maximized(True)
         window.events.restored += lambda: self._set_maximized(False)
+        window.events.closing += self._stop
+
+    def _stop(self) -> None:
+        # Al cerrar ya no hay página a la que avisar, y nada debe seguir en marcha.
+        self._closing = True
+        self._runner.cancel_all()
 
     def _set_maximized(self, maximized: bool) -> None:
         # Se puede maximizar sin usar el botón (arrastrando, o con Windows + flecha),
@@ -40,3 +53,22 @@ class Bridge:
 
     def close(self) -> None:
         self._window.destroy()
+
+    # --- Investigaciones ---
+
+    def start_investigation(self, scenario: str) -> str:
+        """Empieza y devuelve el identificador al momento, sin esperar al resultado."""
+        return self._runner.start(scenario)
+
+    def cancel_investigation(self, id: str) -> None:
+        self._runner.cancel(id)
+
+    def get_events(self, id: str, since: int) -> list[dict[str, Any]]:
+        """Devuelve los eventos que le faltan a la página a partir de un número."""
+        return [event.model_dump(mode="json") for event in self._runner.events(id, since)]
+
+    def _send_event(self, event: Event) -> None:
+        if self._closing:
+            return
+        # El evento viaja como JSON: son datos, nunca código escrito a mano.
+        self._window.run_js(f"recibirEvento({event.model_dump_json(ensure_ascii=True)})")
