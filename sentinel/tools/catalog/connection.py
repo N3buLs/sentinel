@@ -19,16 +19,18 @@ NETWORK_ONLY = frozenset({"network"})
 PublicServer = Literal["1.1.1.1", "8.8.8.8"]                 # Cloudflare y Google
 PublicName = Literal["www.microsoft.com", "www.google.com"]
 
-SLOW_MS = 1000  # a partir de aquí la respuesta se marca como lenta
+# A partir de aquí una respuesta se marca como lenta. Son valores iniciales.
+SLOW_MS = 1000        # internet y DNS
+SLOW_ROUTER_MS = 50   # el router está en casa: tendría que contestar casi al momento
 
 
 def show_ms(ms: float) -> str:
-    """El tiempo como lo diría una persona: 20 ms, 5,2 segundos."""
+    """El tiempo como lo diría una persona: 20 ms, 8 segundos, 5,2 segundos."""
     if ms < 1:
         return "menos de 1 ms"
     if ms < SLOW_MS:
         return f"{round(ms)} ms"
-    return f"{ms / 1000:.1f}".replace(".", ",") + " segundos"
+    return f"{ms / 1000:.1f}".removesuffix(".0").replace(".", ",") + " segundos"
 
 
 # --- net.ping_gateway: si contesta el router ---
@@ -44,6 +46,7 @@ def read_ping(rows: list[PingRow]) -> list[dict[str, Any]]:
     for row in rows:
         lost = row.sent - len(row.times)
         average = mean(row.times) if row.times else None
+        slow = average is not None and average >= SLOW_ROUTER_MS
         if average is None:
             text = "El router no contesta al ping"
         else:
@@ -58,11 +61,12 @@ def read_ping(rows: list[PingRow]) -> list[dict[str, Any]]:
             "data": {
                 "replied": average is not None,
                 "latency_ms": average,
+                "slow": slow,
                 "lost": lost,
                 "sent": row.sent,
             },
             "text": text,
-            "relevant": lost > 0,
+            "relevant": slow or lost > 0,
         })
     return facts
 
@@ -142,7 +146,11 @@ def read_tcp(rows: list[TcpRow]) -> list[dict[str, Any]]:
             "category": "network",
             "label": "Salida a internet",
             "subject": row.destination,
-            "data": {"status": row.status, "latency_ms": row.ms},
+            "data": {
+                "status": row.status,
+                "latency_ms": row.ms,
+                "slow": row.ms >= SLOW_MS,
+            },
             "text": texts[row.status].format(row.destination, show_ms(row.ms)),
             "relevant": row.status != "connected" or row.ms >= SLOW_MS,
         }
@@ -181,9 +189,9 @@ def read_dns(rows: list[DnsRow]) -> list[dict[str, Any]]:
     texts = {
         "resolved": "{0} encuentra {1} en {2}",
         "not_found": "{0} dice que {1} no existe",
-        "timeout": "{0} no ha contestado en {2}",
-        "error": "{0} ha contestado con un error",
-        "no_server": "No hay ningún DNS al que preguntar",
+        "timeout": "{0} no ha contestado en {2} al buscar {1}",
+        "error": "{0} ha dado un error al buscar {1}",
+        "no_server": "No hay ningún DNS al que preguntar por {1}",
     }
     return [
         {
@@ -196,13 +204,15 @@ def read_dns(rows: list[DnsRow]) -> list[dict[str, Any]]:
                 "servers": row.servers,
                 "status": row.status,
                 "latency_ms": row.ms,
+                "slow": row.ms >= SLOW_MS,
             },
             "text": texts[row.status].format(
                 f"El DNS público {row.servers[0]}" if row.public else "El DNS configurado",
                 row.name,
                 show_ms(row.ms),
             ),
-            "relevant": row.status != "resolved" or row.ms >= SLOW_MS,
+            # Que falle uno público no demuestra nada: muchas redes lo bloquean.
+            "relevant": not row.public and (row.status != "resolved" or row.ms >= SLOW_MS),
         }
         for row in rows
     ]

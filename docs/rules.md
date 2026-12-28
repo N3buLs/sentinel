@@ -57,12 +57,12 @@ flowchart LR
 | C13 | Dos salidas a la vez (wifi, cable o VPN) | Windows usa la salida equivocada | Media | La preferida falla y la otra funciona | 2 |
 | C14 | El router responde | Descarta PC y router como origen | Fuerte en contra | | 1 |
 | C15 | El router no responde al ping | Router caído | **Débil** | Tampoco aparece como vecino en la red | 1 |
-| C16 | Respuesta lenta o con pérdidas hasta el router | Wifi saturado o interferencias | Media | El tramo de fuera no empeora más | 2 |
+| C16 | Respuesta lenta (50 ms o más) o con pérdidas hasta el router | Wifi saturado o interferencias | Media | La persona prueba más cerca o con cable | 1 |
 | C17 | Router bien y ninguna conexión externa funciona | Proveedor o router sin línea | Fuerte | Fallan varios destinos distintos | 1 |
 | C18 | La conexión externa funciona | Descarta corte de internet | Fuerte en contra | | 1 |
 | C19 | El DNS configurado no contesta | Falla el DNS | Fuerte | Con otro DNS sí se resuelve | 1 |
 | C20 | El DNS contesta bien | Descarta el DNS | Fuerte en contra | | 1 |
-| C21 | El DNS tarda más de 1 segundo | Navegación lenta por el DNS | Media | Con otro DNS es rápido | 2 |
+| C21 | El DNS tarda más de 1 segundo, o a veces no contesta | Navegación lenta por el DNS | Media | Con otro DNS es rápido | 1 |
 | C22 | DNS distinto en cada adaptador | DNS antiguo o de una VPN | Media | Solo falla el de uno de ellos | 2 |
 | C23 | Solo falla un nombre concreto | La página no existe o está caída | Media | Los demás nombres funcionan | 1 |
 | C24 | Ese nombre está escrito en el archivo hosts | Página desviada en este PC | Fuerte | La IP de hosts no es la del DNS | 2 |
@@ -76,6 +76,7 @@ flowchart LR
 | C32 | Solo falla IPv6 | IPv6 mal configurado | Media | Con IPv4 funciona | 2 |
 | C33 | Red al límite por descargas | Conexión ocupada | Media | Se mantiene en varias lecturas | 2 |
 | C34 | Las seis capas funcionan | Ahora no hay corte: nivel 4 | | | 1 |
+| C35 | Todos los destinos de internet tardan más de 1 segundo | Línea lenta u ocupada | Media | La persona repite sin nadie más usando la red | 1 |
 
 ---
 
@@ -134,6 +135,7 @@ Se miden varias muestras. **Aunque nada supere los límites, siempre se enseña 
 | X04 | Si el problema ya pasó, se buscan eventos de la hora que indique la persona | 2 |
 | X05 | Si el mismo problema sale en diagnósticos anteriores, se avisa de que se repite | 2 |
 | X06 | Si el tipo elegido no encaja con los hechos, se propone el otro | 1 |
+| X07 | Una consecuencia (no hay salida a internet) apoya una causa, pero nunca la propone sola | 1 |
 
 ## 6. Lo que hay que comprobar antes de programarlas
 

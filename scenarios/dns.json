@@ -6,213 +6,141 @@
       "steps": [
         {
           "tool": "net.adapters",
-          "duration_ms": 900,
-          "facts": [
+          "duration_ms": 700,
+          "rows": [
             {
-              "id": "F1",
-              "kind": "net.adapter",
-              "subject": "Wi-Fi",
-              "data": {"connected": true},
-              "category": "network",
-              "label": "Adaptador de red",
-              "text": "Wi-Fi conectado",
-              "read_from": "Adaptadores de red"
+              "name": "Wi-Fi",
+              "description": "Tarjeta Wi-Fi",
+              "physical": true,
+              "medium": 9,
+              "admin": 1,
+              "media": 1
+            },
+            {
+              "name": "Ethernet",
+              "description": "Tarjeta de cable",
+              "physical": true,
+              "medium": 14,
+              "admin": 1,
+              "media": 2
             }
           ]
         },
         {
+          "tool": "net.devices",
+          "duration_ms": 600,
+          "rows": [
+            {"name": "Tarjeta Wi-Fi", "physical": true, "problem": 0},
+            {"name": "Tarjeta de cable", "physical": true, "problem": 0}
+          ]
+        },
+        {
           "tool": "net.ip_config",
-          "duration_ms": 1000,
-          "facts": [
+          "duration_ms": 900,
+          "rows": [
             {
-              "id": "F2",
-              "kind": "net.ip_address",
-              "subject": "Wi-Fi",
-              "data": {"address": "192.168.1.34", "gateway": "192.168.1.1"},
-              "category": "network",
-              "label": "Dirección IP",
-              "text": "IP válida: 192.168.1.34",
-              "read_from": "Configuración IP"
+              "name": "Wi-Fi",
+              "physical": true,
+              "dhcp": true,
+              "addresses": [{"address": "192.168.1.34", "prefix": 24, "state": 4}],
+              "gateways": ["192.168.1.1"],
+              "dns": ["192.168.1.1"]
             }
           ]
         },
         {
           "tool": "net.ping_gateway",
-          "duration_ms": 1100,
-          "facts": [
-            {
-              "id": "F3",
-              "kind": "net.gateway_ping",
-              "subject": "192.168.1.1",
-              "data": {"replied": true, "latency_ms": 3},
-              "category": "network",
-              "label": "Router",
-              "text": "El router responde en 3 ms",
-              "read_from": "Prueba de conexión"
-            }
-          ]
+          "duration_ms": 900,
+          "rows": [{"gateway": "192.168.1.1", "sent": 4, "times": [3, 3, 2, 4]}]
+        },
+        {
+          "tool": "net.neighbors",
+          "duration_ms": 500,
+          "rows": [{"gateway": "192.168.1.1", "state": 5}]
         },
         {
           "tool": "net.test_tcp",
-          "duration_ms": 1300,
-          "facts": [
+          "duration_ms": 424,
+          "params": {"destination": "1.1.1.1"},
+          "rows": [{"destination": "1.1.1.1", "status": "connected", "ms": 24}]
+        },
+        {
+          "tool": "net.test_tcp",
+          "duration_ms": 427,
+          "params": {"destination": "8.8.8.8"},
+          "rows": [{"destination": "8.8.8.8", "status": "connected", "ms": 27}]
+        },
+        {
+          "tool": "net.resolve_dns",
+          "duration_ms": 2900,
+          "params": {"name": "www.microsoft.com"},
+          "rows": [
             {
-              "id": "F4",
-              "kind": "net.tcp_connection",
-              "subject": "Destino externo",
-              "data": {"connected": true},
-              "category": "network",
-              "label": "Salida a internet",
-              "text": "La conexión con el exterior funciona",
-              "read_from": "Prueba de conexión"
+              "name": "www.microsoft.com",
+              "public": false,
+              "servers": ["192.168.1.1"],
+              "status": "timeout",
+              "ms": 7100
             }
           ]
         },
         {
           "tool": "net.resolve_dns",
-          "duration_ms": 2300,
-          "facts": [
+          "duration_ms": 2900,
+          "params": {"name": "www.google.com"},
+          "rows": [
             {
-              "id": "F5",
-              "kind": "dns.resolution",
-              "subject": "DNS configurado",
-              "data": {"resolved": false, "waited_ms": 4000},
-              "category": "network",
-              "label": "DNS configurado",
-              "text": "El DNS no contestó en 4 segundos",
-              "read_from": "Consulta DNS",
-              "relevant": true
+              "name": "www.google.com",
+              "public": false,
+              "servers": ["192.168.1.1"],
+              "status": "timeout",
+              "ms": 7100
             }
           ]
         },
         {
           "tool": "net.resolve_dns",
-          "duration_ms": 900,
-          "facts": [
+          "duration_ms": 431,
+          "params": {"name": "www.google.com", "server": "1.1.1.1"},
+          "rows": [
             {
-              "id": "F6",
-              "kind": "dns.resolution",
-              "subject": "DNS público",
-              "data": {"resolved": true},
-              "category": "network",
-              "label": "Otro servidor DNS",
-              "text": "Con otro DNS sí se encuentran las páginas",
-              "read_from": "Consulta DNS alternativa",
-              "relevant": true
+              "name": "www.google.com",
+              "public": true,
+              "servers": ["1.1.1.1"],
+              "status": "resolved",
+              "ms": 31
             }
           ]
+        },
+        {
+          "tool": "net.proxy",
+          "duration_ms": 400,
+          "rows": [{"enabled": false, "server": null, "status": null, "automatic": false}]
         }
       ]
     },
     "event": {
       "task": "Leyendo eventos de los servicios de red...",
-      "steps": [
-        {
-          "tool": "event.service_errors",
-          "duration_ms": 2400,
-          "facts": [
-            {
-              "id": "F7",
-              "kind": "event.service_error",
-              "subject": "Servicios de red",
-              "data": {"count": 0, "hours": 24},
-              "category": "event",
-              "label": "Errores de servicios de red",
-              "text": "Sin errores en 24 horas",
-              "read_from": "Registro «Sistema»"
-            }
-          ]
-        }
-      ]
+      "steps": [{"tool": "event.service_errors", "duration_ms": 2400, "rows": []}]
     },
     "system": {
       "task": "Revisando los servicios de red...",
       "steps": [
         {
           "tool": "service.detail",
-          "duration_ms": 1500,
-          "facts": [
+          "duration_ms": 2100,
+          "rows": [
+            {"name": "Dhcp", "title": "Cliente DHCP", "running": true, "start": "Auto"},
+            {"name": "Dnscache", "title": "Cliente DNS", "running": true, "start": "Auto"},
             {
-              "id": "F8",
-              "kind": "service.state",
-              "subject": "Dnscache",
-              "data": {"running": true},
-              "category": "configuration",
-              "label": "Servicio Cliente DNS",
-              "text": "Cliente DNS en ejecución",
-              "read_from": "Servicios de Windows"
-            }
-          ]
-        },
-        {
-          "tool": "service.detail",
-          "duration_ms": 1300,
-          "facts": [
-            {
-              "id": "F9",
-              "kind": "service.state",
-              "subject": "Dhcp",
-              "data": {"running": true},
-              "category": "configuration",
-              "label": "Servicio Cliente DHCP",
-              "text": "Cliente DHCP en ejecución",
-              "read_from": "Servicios de Windows"
+              "name": "WlanSvc",
+              "title": "Configuración automática de WLAN",
+              "running": true,
+              "start": "Auto"
             }
           ]
         }
       ]
     }
-  },
-  "hypotheses": [
-    {
-      "id": "H1",
-      "title": "El servidor DNS no responde",
-      "origin": "rule",
-      "status": "confirmed",
-      "confidence": "high",
-      "confidence_reason": "Confirmada: la prueba con otro servidor DNS demuestra la causa.",
-      "links": [
-        {
-          "fact_id": "F5",
-          "relation": "supports",
-          "strength": "strong",
-          "rule_id": "C19",
-          "explanation": "El DNS configurado no contesta."
-        },
-        {
-          "fact_id": "F6",
-          "relation": "supports",
-          "strength": "strong",
-          "rule_id": "C19",
-          "explanation": "Con otro servidor DNS sí hay respuesta."
-        }
-      ]
-    }
-  ],
-  "limitations": [
-    {
-      "subject": "El motivo del fallo",
-      "reason": "No se sabe por qué el servidor DNS no responde."
-    }
-  ],
-  "diagnosis": {
-    "level": "confirmed_cause",
-    "title": "El servidor DNS no responde",
-    "summary": "Hay conexión, pero el equipo no puede encontrar las páginas web.",
-    "severity": "high",
-    "severity_reason": "Alto: impide navegar, aunque el resto del equipo funciona.",
-    "hypothesis_ids": ["H1"],
-    "detail": "El Wi-Fi, el router y la salida a internet funcionan. El DNS configurado no contesta.",
-    "proof": "con otro servidor DNS, las páginas sí se encuentran.",
-    "metrics": [
-      {"kind": "time", "name": "Espera del DNS", "value": "4 s"},
-      {"kind": "impact", "name": "Impacto en el equipo", "value": "Alto"}
-    ],
-    "next_steps": [
-      "Comprobar si les ocurre lo mismo a otros equipos de la casa.",
-      "Si es así, reiniciar el router.",
-      "Si continúa, avisar al proveedor de internet."
-    ],
-    "ruled_out": ["F1", "F2", "F3", "F4", "F7", "F8", "F9"]
   }
 }

@@ -85,7 +85,12 @@ LEVELS = {
     "cpu": ResponseLevel.PROBABLE_CAUSE,
     "proveedor": ResponseLevel.FAULT_AREA,
     "correcto": ResponseLevel.RULED_OUT,
+    "desactivado": ResponseLevel.CONFIRMED_CAUSE,
+    "sin_ip": ResponseLevel.CONFIRMED_CAUSE,
+    "proxy": ResponseLevel.CONFIRMED_CAUSE,
+    "lenta": ResponseLevel.PROBABLE_CAUSE,
 }
+BY_HAND = {"wifi", "cpu"}  # sus reglas todavía no existen
 
 
 def test_every_scenario_has_its_expected_level():
@@ -101,9 +106,19 @@ def test_scenario_reaches_its_level(name, level):
 
     # Un hecho no puede estar bien y llamar la atención a la vez.
     relevant = {fact.id for fact in investigation.facts if fact.relevant}
-    ruled_out = set(investigation.diagnosis.ruled_out)
-    assert relevant | ruled_out == {fact.id for fact in investigation.facts}
-    assert not relevant & ruled_out
+    assert not relevant & set(investigation.diagnosis.ruled_out)
+
+
+def test_the_engine_solves_the_scenarios():
+    solved = {name for name in LEVELS if load_scenario(name).diagnosis is None}
+    assert solved == set(LEVELS) - BY_HAND
+
+
+def test_scenario_cannot_mix_both_kinds():
+    data = scenario().model_dump()
+    data["agents"]["network"]["steps"][0]["rows"] = []
+    with pytest.raises(ValueError, match="no las dos cosas"):
+        Scenario.model_validate(data)
 
 
 def test_browser_demo_is_up_to_date():

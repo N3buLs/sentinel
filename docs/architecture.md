@@ -1,7 +1,7 @@
 # Arquitectura de SENTINEL
 
 > [!IMPORTANT]
-> **Estado: aprobada el 2026-12-25.** FASE 3 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos y las herramientas reales de red (`sentinel/tools/`). La aplicación todavía reproduce análisis simulados: las herramientas aún no están conectadas a ella. Los agentes y las reglas no están escritos.
+> **Estado: aprobada el 2026-12-25.** FASE 3 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos las herramientas reales de red (`sentinel/tools/`) y el motor con las reglas de Conectividad (`sentinel/evidence/` e `incidents/`). La aplicación todavía reproduce análisis simulados: las herramientas aún no están conectadas a ella. Los agentes no están escritos.
 
 ## 1. La idea en un dibujo
 
@@ -75,10 +75,11 @@ sentinel/                         ← repo
 │   │   ├── orchestrator.py
 │   │   ├── system.py · events.py · network.py
 │   │   └── planners/             rules.py · llm.py
-│   ├── evidence/                 engine.py · correlator.py · confidence.py
+│   ├── evidence/                 engine.py · confidence.py
 │   ├── incidents/                un módulo por tipo de avería
-│   │   ├── base.py
-│   │   └── connectivity.py · performance.py
+│   │   ├── base.py               qué es una regla y qué es una causa
+│   │   ├── connectivity.py       reglas · connectivity_causes.py, sus textos
+│   │   └── performance.py
 │   ├── ai/                       provider.py · ollama.py · prompts/
 │   ├── reports/                  generator.py · plantilla
 │   └── storage/                  database.py
@@ -405,6 +406,15 @@ Python con reglas escritas. **No usa IA**: con los mismos hechos, siempre da el 
 3. **Aplica las reglas** de la incidencia: cada una crea enlaces a favor o en contra.
 4. **Relaciona en el tiempo**: que algo pase antes es un indicio, no una prueba de causa.
 5. **Calcula la confianza** y **lista las pruebas pendientes**.
+
+### Cómo elige la respuesta
+
+1. **Reglas:** cada una da señales a favor o en contra de una causa. Una consecuencia ("no hay salida a internet") apoya una causa, pero no puede proponerla.
+2. **Causa principal:** primero las que cortan la conexión y, entre ellas, la más cercana al equipo. Las siguientes quedan como "ya lo explica otra causa".
+3. **Nivel:** 1 si ha superado su prueba, 2 si está respaldada y 3 si solo hay indicios o el motivo no se ve desde el equipo. Nivel 3 también si algo falla y las pruebas se contradicen.
+4. **Nivel 4:** dice "todo funciona" solo si se han comprobado todas las capas. Si algo no se pudo mirar, o queda algo raro sin explicar, sale en Limitaciones.
+
+Los escenarios que resuelve el motor guardan lo que habría contestado Windows y pasan por las mismas lecturas y reglas. Señal wifi y CPU siguen escritos a mano hasta que existan sus reglas.
 
 ### Confianza
 

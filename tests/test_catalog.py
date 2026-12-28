@@ -17,7 +17,7 @@ def summary(facts: list[dict]) -> list[tuple[str, bool]]:
 
 def test_devices():
     card = {"name": "Tarjeta", "physical": True, "problem": 0}
-    assert summary(read("net.devices", card)) == [("Windows la detecta sin problemas", False)]
+    assert summary(read("net.devices", card)) == [("Tarjeta: Windows la detecta sin problemas", False)]
     broken = read("net.devices", card | {"name": "", "problem": 28})[0]
     assert broken["relevant"] and broken["data"] == {"problem": 28}
     # Una tarjeta virtual no cuenta como tarjeta del equipo.
@@ -78,7 +78,7 @@ def test_a_slow_connection_is_not_a_failed_one():
     assert summary(slow) == [("1.1.1.1 contesta en 5,2 segundos", True)]
     assert slow[0]["data"]["status"] == "connected"
     failed = read("net.test_tcp", row | {"status": "timeout", "ms": 8004})
-    assert summary(failed) == [("1.1.1.1 no ha contestado en 8,0 segundos", True)]
+    assert summary(failed) == [("1.1.1.1 no ha contestado en 8 segundos", True)]
 
 
 def test_dns():
@@ -89,8 +89,12 @@ def test_dns():
     good = read("net.resolve_dns", row)
     assert summary(good) == [("El DNS configurado encuentra www.google.com en 18 ms", False)]
     failed = read("net.resolve_dns", row | {"status": "timeout", "ms": 7028})
-    assert summary(failed) == [("El DNS configurado no ha contestado en 7,0 segundos", True)]
+    text = "El DNS configurado no ha contestado en 7 segundos al buscar www.google.com"
+    assert summary(failed) == [(text, True)]
     public = read("net.resolve_dns", row | {"public": True, "servers": ["8.8.8.8"]})[0]
     assert public["text"].startswith("El DNS público 8.8.8.8")
     assert public["data"]["configured"] is False
+    # Que falle uno público no demuestra nada: muchas redes lo bloquean.
+    blocked = row | {"public": True, "servers": ["8.8.8.8"], "status": "timeout", "ms": 7028}
+    assert not read("net.resolve_dns", blocked)[0]["relevant"]
     assert read("net.resolve_dns", row | {"servers": [], "status": "no_server"})[0]["relevant"]

@@ -36,7 +36,10 @@ const CASOS = {
       { icono: 'lupa', nombre: 'DNS' },
       { icono: 'lista', nombre: 'Eventos' },
     ],
-    ejemplos: ['dns', 'wifi', 'proveedor', 'correcto'],
+    ejemplos: [
+      'dns', 'wifi', 'proveedor', 'correcto',
+      'desactivado', 'sin_ip', 'proxy', 'lenta',
+    ],
   },
 
   // ---------- Más adelante ----------

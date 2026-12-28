@@ -1,0 +1,139 @@
+{
+  "incident_type": "connectivity",
+  "agents": {
+    "network": {
+      "task": "Comprobando router, salida y DNS...",
+      "steps": [
+        {
+          "tool": "net.adapters",
+          "duration_ms": 700,
+          "rows": [
+            {
+              "name": "Wi-Fi",
+              "description": "Tarjeta Wi-Fi",
+              "physical": true,
+              "medium": 9,
+              "admin": 1,
+              "media": 1
+            },
+            {
+              "name": "Ethernet",
+              "description": "Tarjeta de cable",
+              "physical": true,
+              "medium": 14,
+              "admin": 1,
+              "media": 2
+            }
+          ]
+        },
+        {
+          "tool": "net.devices",
+          "duration_ms": 600,
+          "rows": [
+            {"name": "Tarjeta Wi-Fi", "physical": true, "problem": 0},
+            {"name": "Tarjeta de cable", "physical": true, "problem": 0}
+          ]
+        },
+        {
+          "tool": "net.ip_config",
+          "duration_ms": 900,
+          "rows": [
+            {
+              "name": "Wi-Fi",
+              "physical": true,
+              "dhcp": true,
+              "addresses": [{"address": "192.168.1.34", "prefix": 24, "state": 4}],
+              "gateways": ["192.168.1.1"],
+              "dns": ["192.168.1.1"]
+            }
+          ]
+        },
+        {
+          "tool": "net.ping_gateway",
+          "duration_ms": 900,
+          "rows": [{"gateway": "192.168.1.1", "sent": 4, "times": [3, 3, 2, 4]}]
+        },
+        {
+          "tool": "net.neighbors",
+          "duration_ms": 500,
+          "rows": [{"gateway": "192.168.1.1", "state": 5}]
+        },
+        {
+          "tool": "net.test_tcp",
+          "duration_ms": 424,
+          "params": {"destination": "1.1.1.1"},
+          "rows": [{"destination": "1.1.1.1", "status": "connected", "ms": 24}]
+        },
+        {
+          "tool": "net.test_tcp",
+          "duration_ms": 427,
+          "params": {"destination": "8.8.8.8"},
+          "rows": [{"destination": "8.8.8.8", "status": "connected", "ms": 27}]
+        },
+        {
+          "tool": "net.resolve_dns",
+          "duration_ms": 418,
+          "params": {"name": "www.microsoft.com"},
+          "rows": [
+            {
+              "name": "www.microsoft.com",
+              "public": false,
+              "servers": ["192.168.1.1"],
+              "status": "resolved",
+              "ms": 18
+            }
+          ]
+        },
+        {
+          "tool": "net.resolve_dns",
+          "duration_ms": 421,
+          "params": {"name": "www.google.com"},
+          "rows": [
+            {
+              "name": "www.google.com",
+              "public": false,
+              "servers": ["192.168.1.1"],
+              "status": "resolved",
+              "ms": 21
+            }
+          ]
+        },
+        {
+          "tool": "net.proxy",
+          "duration_ms": 400,
+          "rows": [
+            {
+              "enabled": true,
+              "server": "192.168.1.50:8080",
+              "status": "timeout",
+              "automatic": false
+            }
+          ]
+        }
+      ]
+    },
+    "event": {
+      "task": "Leyendo eventos de los servicios de red...",
+      "steps": [{"tool": "event.service_errors", "duration_ms": 2400, "rows": []}]
+    },
+    "system": {
+      "task": "Revisando los servicios de red...",
+      "steps": [
+        {
+          "tool": "service.detail",
+          "duration_ms": 2100,
+          "rows": [
+            {"name": "Dhcp", "title": "Cliente DHCP", "running": true, "start": "Auto"},
+            {"name": "Dnscache", "title": "Cliente DNS", "running": true, "start": "Auto"},
+            {
+              "name": "WlanSvc",
+              "title": "Configuración automática de WLAN",
+              "running": true,
+              "start": "Auto"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

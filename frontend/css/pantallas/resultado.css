@@ -178,6 +178,10 @@
   gap: 0.7rem;
   margin: 0 -0.7rem;
 }
+/* Si solo hay dos cifras, se reparten el ancho */
+.metricas:where(:has(> :nth-child(2):last-child)) {
+  grid-template-columns: repeat(2, 1fr);
+}
 .metricas div {
   display: flex;
   align-items: center;

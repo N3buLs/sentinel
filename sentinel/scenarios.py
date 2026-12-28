@@ -1,14 +1,17 @@
 """Escenarios: averías simuladas que se guardan en scenarios/*.json.
 
-Cada una dice qué consulta cada agente, qué encuentra y a qué conclusión se llega.
-En la FASE 3 la conclusión la sacará el motor de evidencias a partir de los hechos.
+Hay dos clases:
+- Las que resuelve el motor de evidencias: guardan lo que habría contestado Windows
+  ("rows") y pasan por las mismas lecturas y las mismas reglas que los datos reales.
+- Las escritas a mano, con sus hechos y su conclusión, porque sus reglas aún no existen.
 """
 
 from datetime import datetime, timedelta
+from itertools import count
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .domain import (
     AnalysisMode,
@@ -26,6 +29,9 @@ from .domain import (
     ToolStatus,
 )
 from .domain.base import Strict
+from .evidence import Conclusion, conclude
+from .tools.catalog import CATALOG
+from .tools.registry import make_facts
 
 FOLDER = Path(__file__).resolve().parent.parent / "scenarios"
 
@@ -33,10 +39,12 @@ FOLDER = Path(__file__).resolve().parent.parent / "scenarios"
 # --- Lo que hay en cada archivo ---
 
 class Step(Strict):
-    """Una consulta simulada y los hechos que da."""
+    """Una consulta simulada y lo que da: resultados para el motor o hechos escritos a mano."""
 
     tool: str                           # nombre en el catálogo: "net.resolve_dns"...
     duration_ms: int = Field(ge=0)
+    params: dict[str, Any] = Field(default_factory=dict)
+    rows: list[dict[str, Any]] | None = None
     facts: list[FactContent] = Field(default_factory=list)
 
 
@@ -53,12 +61,20 @@ class Scenario(Strict):
     hypotheses: list[Hypothesis] = Field(default_factory=list)
     pending_checks: list[PendingCheck] = Field(default_factory=list)
     limitations: list[Limitation] = Field(default_factory=list)
-    diagnosis: Diagnosis
+    diagnosis: Diagnosis | None = None  # sin él, decide el motor
+
+    @model_validator(mode="after")
+    def _one_kind_only(self) -> Self:
+        by_hand = self.diagnosis is not None
+        if any((step.rows is None) != by_hand for plan in self.agents.values() for step in plan.steps):
+            raise ValueError("un escenario lleva resultados o conclusión escrita, no las dos cosas")
+        return self
 
     def investigate(self, id: str, description: str, started_at: datetime) -> Investigation:
         """Devuelve la investigación terminada. Al crearla se comprueban todas sus reglas."""
         runs: list[ToolRun] = []
         facts: list[Fact] = []
+        numbers = count(1)
         finished_at = started_at
         for agent, plan in self.agents.items():
             # Los agentes trabajan a la vez: todos empiezan en el mismo momento.
@@ -68,18 +84,31 @@ class Scenario(Strict):
                     id=f"R{len(runs) + 1}",
                     tool=step.tool,
                     agent=agent,
-                    status=ToolStatus.OK,
+                    params=step.params,
+                    status=ToolStatus.EMPTY if step.rows == [] else ToolStatus.OK,
                     source=Source.SIMULATED,
                     started_at=now,
                     duration_ms=step.duration_ms,
                 )
                 now += timedelta(milliseconds=step.duration_ms)
                 runs.append(run)
-                facts += [
-                    Fact(**content.model_dump(), run_id=run.id, observed_at=now)
-                    for content in step.facts
-                ]
+                if step.rows is None:
+                    facts += [
+                        Fact(**content.model_dump(), run_id=run.id, observed_at=now)
+                        for content in step.facts
+                    ]
+                else:
+                    spec = CATALOG[step.tool]
+                    rows = [spec.row.model_validate(row) for row in step.rows]
+                    facts += make_facts(spec, rows, run.id, now, numbers)
             finished_at = max(finished_at, now)
+
+        if self.diagnosis:
+            result = Conclusion(
+                facts, self.diagnosis, self.hypotheses, self.pending_checks, self.limitations
+            )
+        else:
+            result = conclude(self.incident_type, runs, facts, self.limitations)
 
         return Investigation(
             id=id,
@@ -91,11 +120,11 @@ class Scenario(Strict):
             started_at=started_at,
             finished_at=finished_at,
             runs=runs,
-            facts=facts,
-            hypotheses=self.hypotheses,
-            pending_checks=self.pending_checks,
-            limitations=self.limitations,
-            diagnosis=self.diagnosis,
+            facts=result.facts,
+            hypotheses=result.hypotheses,
+            pending_checks=result.pending_checks,
+            limitations=result.limitations,
+            diagnosis=result.diagnosis,
         )
 
 

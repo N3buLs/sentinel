@@ -53,10 +53,13 @@ function crearProblema(investigacion) {
 
 /* ---------- Niveles 1 y 2: detalles, prueba y métricas ---------- */
 // Lo que demuestra la causa (nivel 1) o lo que falta para demostrarla (nivel 2)
+// Si empatan dos causas, se dice lo que falta en cada una
 const pruebaDe = ({ diagnosis, pending_checks }) =>
   diagnosis.proof ||
-  pending_checks.find((prueba) => diagnosis.hypothesis_ids.includes(prueba.hypothesis_id))
-    .description;
+  pending_checks
+    .filter((prueba) => diagnosis.hypothesis_ids.includes(prueba.hypothesis_id))
+    .map((prueba) => prueba.description)
+    .join(' También: ');
 
 const confianzaDe = (causa) =>
   causa.status === 'confirmed' ? 'Confirmada' : CONFIANZAS[causa.confidence];

@@ -6,7 +6,7 @@ Después la ejecuta, oculta lo personal y devuelve hechos ya validados.
 
 import logging
 import time
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from itertools import count
@@ -39,6 +39,22 @@ class ToolResult:
     run: ToolRun
     facts: list[Fact] = field(default_factory=list)
     limitation: Limitation | None = None  # si no se pudo mirar: nunca cuenta como "está bien"
+
+
+def make_facts(
+    spec: ToolSpec, rows: list[Any], run_id: str, observed_at: datetime, numbers: Iterator[int]
+) -> list[Fact]:
+    """Convierte los resultados de una consulta en hechos. Lo usan también los escenarios."""
+    return [
+        Fact(
+            id=f"F{next(numbers)}",
+            run_id=run_id,
+            observed_at=observed_at,
+            read_from=spec.label,
+            **content,
+        )
+        for content in spec.read(rows)
+    ]
 
 
 class Registry:
@@ -91,18 +107,7 @@ class Registry:
             return ToolResult(run, limitation=limitation)
 
         # 3. Convertir en hechos. Con una lista vacía también puede haber alguno
-        observed_at = datetime.now(UTC)
-        facts = [
-            Fact(
-                id=f"F{next(self._fact_numbers)}",
-                run_id=run.id,
-                observed_at=observed_at,
-                read_from=spec.label,
-                **content,
-            )
-            for content in spec.read(rows)
-        ]
-        return ToolResult(run, facts)
+        return ToolResult(run, make_facts(spec, rows, run.id, datetime.now(UTC), self._fact_numbers))
 
     def _check(
         self, tool: str, agent: str, params: dict[str, Any]

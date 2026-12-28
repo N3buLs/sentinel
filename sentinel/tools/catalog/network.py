@@ -42,12 +42,12 @@ def read_adapters(rows: list[AdapterRow]) -> list[dict[str, Any]]:
             "text": "No hay ninguna tarjeta de red", "relevant": True,
         }]
 
+    states = [
+        "disabled" if row.admin == 2 else "connected" if row.media == 1 else "disconnected"
+        for row in adapters
+    ]
     facts = []
-    for row in adapters:
-        if row.admin == 2:
-            state = "disabled"
-        else:
-            state = "connected" if row.media == 1 else "disconnected"
+    for row, state in zip(adapters, states, strict=True):
         facts.append(common | {
             "subject": row.name,
             "data": {
@@ -56,7 +56,7 @@ def read_adapters(rows: list[AdapterRow]) -> list[dict[str, Any]]:
                 "description": row.description,
             },
             "text": f"{row.name} {STATES[state]}",
-            "relevant": state == "disabled",
+            "relevant": "connected" not in states,  # con uno conectado basta
         })
     return facts
 
@@ -88,17 +88,18 @@ def read_devices(rows: list[DeviceRow]) -> list[dict[str, Any]]:
             "kind": "net.no_device", "subject": "Equipo", "data": {},
             "text": "Windows no detecta ninguna tarjeta de red", "relevant": True,
         }]
-    return [
-        common | {
+    facts = []
+    for row in devices:
+        name = row.name or "Tarjeta sin nombre"
+        facts.append(common | {
             "kind": "net.device",
-            "subject": row.name or "Tarjeta sin nombre",
+            "subject": name,
             "data": {"problem": row.problem},
-            "text": f"Windows avisa de un problema (código {row.problem})" if row.problem
-                    else "Windows la detecta sin problemas",
+            "text": f"{name}: Windows avisa de un problema (código {row.problem})" if row.problem
+                    else f"{name}: Windows la detecta sin problemas",
             "relevant": row.problem != 0,
-        }
-        for row in devices
-    ]
+        })
+    return facts
 
 
 DEVICES = ToolSpec(

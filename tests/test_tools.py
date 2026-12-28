@@ -266,6 +266,12 @@ def test_adapter_states():
     assert [fact["data"]["state"] for fact in facts] == ["connected", "disconnected", "disabled"]
 
 
+def test_a_disabled_adapter_only_matters_without_another():
+    disabled = {"admin": 2, "media": 2}
+    assert not any(fact["relevant"] for fact in adapters({}, disabled))
+    assert adapters(disabled)[0]["relevant"]
+
+
 def test_virtual_and_bluetooth_adapters_are_ignored():
     assert len(adapters({}, {"physical": False}, {"medium": 10})) == 1
 
