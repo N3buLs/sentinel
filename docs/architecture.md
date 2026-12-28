@@ -1,7 +1,7 @@
 # Arquitectura de SENTINEL
 
 > [!IMPORTANT]
-> **Estado: aprobada el 2026-12-25.** FASE 3 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos y las dos primeras herramientas reales (`sentinel/tools/`). La aplicación todavía reproduce análisis simulados: las herramientas aún no están conectadas a ella. Los agentes y las reglas no están escritos.
+> **Estado: aprobada el 2026-12-25.** FASE 3 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos y las herramientas reales de red (`sentinel/tools/`). La aplicación todavía reproduce análisis simulados: las herramientas aún no están conectadas a ella. Los agentes y las reglas no están escritos.
 
 ## 1. La idea en un dibujo
 
@@ -68,7 +68,7 @@ sentinel/                         ← repo
 │   │   ├── powershell.py         el único archivo que abre procesos
 │   │   ├── replay.py             responde con datos de un escenario
 │   │   ├── redaction.py          oculta datos personales
-│   │   ├── catalog/              system.py · events.py · network.py · services.py
+│   │   ├── catalog/              network.py · connection.py · services.py · events.py · system.py
 │   │   └── scripts/*.ps1         consultas fijas y revisables
 │   ├── agents/
 │   │   ├── base.py               bucle común a todos
@@ -331,9 +331,9 @@ También rechaza un hecho sin su consulta, una mezcla de datos reales y simulado
 ## 7. Registro y ejecución segura de herramientas
 
 ```python
-class ResolveDnsParams(Strict):
-    name: str = Field(max_length=253, pattern=r"^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$")
-    use_public_dns: bool = False   # sí o no; nunca un servidor cualquiera
+class DnsParams(Strict):
+    name: Literal["www.microsoft.com", "www.google.com"]
+    server: Literal["1.1.1.1", "8.8.8.8"] | None = None   # sin servidor: el del equipo
 
 
 RESOLVE_DNS = ToolSpec(
@@ -341,8 +341,8 @@ RESOLVE_DNS = ToolSpec(
     label="Consulta DNS",                    # lo que verá el usuario
     script="net_resolve_dns.ps1",
     allowed_agents=frozenset({"network"}),
-    timeout_s=10,
-    params=ResolveDnsParams,
+    timeout_s=30,
+    params=DnsParams,
     row=DnsRow,                              # cómo tiene que ser cada resultado
     read=read_dns,                           # lo convierte en hechos
 )
@@ -360,34 +360,34 @@ RESOLVE_DNS = ToolSpec(
 - Los scripts son **archivos fijos del repo**. Nadie monta comandos juntando textos.
 - Python lee el script y se lo pasa entero a PowerShell. No se abre como archivo `.ps1` porque muchos Windows no lo permiten, y así no hay que tocar ese ajuste del equipo.
 - Los parámetros viajan **como datos** (JSON en una variable de entorno), nunca dentro del comando.
-- Un test analiza los scripts **sin ejecutarlos** y falla si aparece un comando que no esté en la lista permitida. Ahora son `Get-Net*`, `Get-Dns*` y los de dar formato; se amplía con cada herramienta. Tampoco deja guardar archivos ni usar funciones de .NET.
+- Un test analiza los scripts **sin ejecutarlos** y falla si aparece un comando que no esté en la lista permitida. Son consultas (`Get-*` concretos y `Resolve-DnsName`) y los de dar formato. Tampoco deja guardar archivos, leer otra clave del registro ni usar más funciones de .NET que la de las tildes y la de abrir una conexión.
 - Si una consulta no sale bien, se convierte en una limitación: nunca cuenta como "está bien".
 - Se ejecuta con los permisos normales del usuario. **Nunca pide administrador.**
-- Los nombres de servicio tienen que existir en la lista de servicios leída antes.
+- Solo se puede preguntar por los servicios de una lista fija.
 
 > [!WARNING]
-> **Solo lectura no significa sin tráfico.** Resolver nombres o probar una conexión envía paquetes. Los destinos son una lista corta y fija, más el host que escriba el usuario, y se muestran antes de empezar.
+> **Solo lectura no significa sin tráfico.** Resolver nombres o probar una conexión envía paquetes. Los destinos son una lista corta y fija: el router, el proxy si hay uno, `1.1.1.1`, `8.8.8.8`, `www.microsoft.com` y `www.google.com`. Se mostrarán antes de empezar. En el paso 3.4 se añadirá la página que escriba la persona.
 
 ### Catálogo inicial
 
-Ya funcionan `net.adapters` y `net.ip_config`. El límite de consultas (paso 4) llegará con el Orchestrator.
+Ya funcionan las de red, `service.detail` y `event.service_errors`. El límite de consultas (paso 4) llegará con el Orchestrator.
 
 | Herramienta | Consulta |
 | --- | --- |
 | `net.adapters` | `Get-NetAdapter` |
-| `net.devices` | `Get-PnpDevice`: si Windows detecta la tarjeta de red |
+| `net.devices` | `Win32_PnPEntity`: si Windows detecta la tarjeta de red, aunque no tenga controlador |
 | `net.ip_config` | `Get-NetIPAddress` + `Get-NetRoute` + `Get-DnsClientServerAddress` |
-| `net.ping_gateway` | `Test-NetConnection` a la puerta de enlace |
+| `net.ping_gateway` | `Win32_PingStatus`: cuatro pings a la puerta de enlace |
 | `net.neighbors` | `Get-NetNeighbor`: si el router aparece en la red aunque no conteste al ping |
-| `net.resolve_dns` | `Resolve-DnsName` |
-| `net.test_tcp` | `Test-NetConnection -Port` |
-| `net.proxy` | Configuración de proxy del usuario, en **una clave fija** del registro |
+| `net.resolve_dns` | `Resolve-DnsName`, preguntando directamente al servidor: Windows guarda respuestas y podría contestar con el DNS caído |
+| `net.test_tcp` | Conexión al puerto 443 con un límite de 8 segundos. `Test-NetConnection` tardaba 35 cuando no hay respuesta |
+| `net.proxy` | Configuración de proxy del usuario, en **una clave fija** del registro, y si el proxy contesta |
 | `system.os_info` | `Win32_OperatingSystem`: versión de Windows y hora del último arranque |
 | `system.cpu_memory` | CIM, varias muestras |
 | `system.top_processes` | CIM, varias muestras |
 | `system.disk_activity` / `system.disk_space` | CIM |
 | `system.disk_health` | `Get-PhysicalDisk`: tipo de disco y estado de salud |
-| `service.list` / `service.detail` | `Win32_Service` y dependencias |
+| `service.detail` | `Win32_Service`: los seis servicios que hacen falta para tener red |
 | `event.service_errors` | `Get-WinEvent`: 7000, 7001, 7009 y 7011 |
 | `event.disk_errors` | `Get-WinEvent`: avisos y errores de `disk` y `Ntfs` |
 | `event.app_hangs` | `Get-WinEvent`: 1002, programas que han dejado de responder |

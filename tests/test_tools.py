@@ -25,7 +25,21 @@ from sentinel.tools.registry import Registry, ToolRejected
 
 # PowerShell analiza el texto SIN ejecutarlo y se apunta todo lo que no esté permitido.
 CHECKER = r"""
-$allowed = '^(Get-(Net|Dns)\w+|ConvertTo-Json|ConvertFrom-Json|Where-Object|ForEach-Object)$'
+$allowed = '^(Get-(Net|Dns)\w+|Get-(CimInstance|WinEvent|ItemProperty|Date)|Resolve-DnsName' +
+    '|New-TimeSpan|(ConvertTo|ConvertFrom)-Json|(Where|ForEach|Sort|Select)-Object)$'
+
+# Las tildes y la prueba de conexión. Se comparan enteras: no vale ninguna otra.
+$calls = @(
+    '[Text.UTF8Encoding]::new($false)'
+    '[Net.Sockets.TcpClient]::new()'
+    '$client.ConnectAsync($params.destination, 443)'
+    '$client.ConnectAsync($params.destination, 443).Wait(8000)'
+    '$client.ConnectAsync($address, [int]$port)'
+    '$client.ConnectAsync($address, [int]$port).Wait(8000)'
+)
+# La única clave del registro que se lee.
+$key = "Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'"
+
 $result = foreach ($text in ($env:TEXTS | ConvertFrom-Json)) {
     $errors = $null
     $tree = [Management.Automation.Language.Parser]::ParseInput($text, [ref]$null, [ref]$errors)
@@ -33,11 +47,12 @@ $result = foreach ($text in ($env:TEXTS | ConvertFrom-Json)) {
     foreach ($node in $tree.FindAll({ $true }, $true)) {
         switch ($node.GetType().Name) {
             # Un comando sin nombre fijo (& $algo) tampoco vale
-            'CommandAst' { if ("$($node.GetCommandName())" -notmatch $allowed) { $found += "$node" } }
-            # Llamadas a .NET: solo la de las tildes
-            'InvokeMemberExpressionAst' {
-                if ("$node" -ne '[Text.UTF8Encoding]::new($false)') { $found += "$node" }
+            'CommandAst' {
+                $name = "$($node.GetCommandName())"
+                if ($name -notmatch $allowed) { $found += "$node" }
+                if ($name -eq 'Get-ItemProperty' -and "$node" -ne $key) { $found += "$node" }
             }
+            'InvokeMemberExpressionAst' { if ("$node" -notin $calls) { $found += "$node" } }
             # Guardar en un archivo con >
             'FileRedirectionAst' { $found += "$node" }
             # Escribir en una unidad: $env:algo = ... o ${C:\archivo} = ...
@@ -77,6 +92,9 @@ def test_the_checker_finds_dangerous_commands():
         "& $params.name",
         "netsh wlan show interfaces",
         "[IO.File]::Delete('a.txt')",
+        "$client.ConnectAsync('192.0.2.1', 443)",
+        "Get-ItemProperty 'HKLM:\\SOFTWARE'",
+        "Get-Service Dnscache | Stop-Service",
         "Get-NetAdapter > a.txt",
         "$env:PATH = ''",
     ]
@@ -105,6 +123,11 @@ def no_process(monkeypatch):
         ("net.delete_all", "network", {}),            # no está en el catálogo
         ("net.adapters", "system", {}),               # no es una herramienta de ese agente
         ("net.adapters", "network", {"name": "x"}),   # parámetro inventado
+        ("net.test_tcp", "network", {"destination": "192.0.2.1"}),    # destino fuera de la lista
+        ("net.resolve_dns", "network", {"name": "example.com"}),
+        ("net.resolve_dns", "network", {"name": "www.google.com", "server": "192.0.2.1"}),
+        ("service.detail", "system", {"names": ["Spooler"]}),         # no es un servicio de red
+        ("event.service_errors", "event", {"hours": 9999}),
     ],
 )
 def test_bad_requests_are_rejected(no_process, tool, agent, params):

@@ -1,10 +1,11 @@
-"""Herramientas de red. Cada una tiene su script, la forma de sus datos y su lectura.
+"""Herramientas que miran la red del equipo: tarjetas, dirección IP y proxy.
 
+Cada una tiene su script, la forma de sus datos y la lectura que los convierte en hechos.
 Aquí solo se cuenta lo que se ve. Decidir qué significa es trabajo del motor de evidencias.
 """
 
 from ipaddress import IPv4Address
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field
 
@@ -68,6 +69,46 @@ ADAPTERS = ToolSpec(
     timeout_s=15,
     row=AdapterRow,
     read=read_adapters,
+)
+
+
+# --- net.devices: si Windows detecta la tarjeta y su controlador ---
+
+class DeviceRow(Strict):
+    name: str
+    physical: bool
+    problem: int
+
+
+def read_devices(rows: list[DeviceRow]) -> list[dict[str, Any]]:
+    common = {"category": "configuration", "label": "Dispositivo de red"}
+    devices = [row for row in rows if row.physical]
+    if not devices:
+        return [common | {
+            "kind": "net.no_device", "subject": "Equipo", "data": {},
+            "text": "Windows no detecta ninguna tarjeta de red", "relevant": True,
+        }]
+    return [
+        common | {
+            "kind": "net.device",
+            "subject": row.name or "Tarjeta sin nombre",
+            "data": {"problem": row.problem},
+            "text": f"Windows avisa de un problema (código {row.problem})" if row.problem
+                    else "Windows la detecta sin problemas",
+            "relevant": row.problem != 0,
+        }
+        for row in devices
+    ]
+
+
+DEVICES = ToolSpec(
+    name="net.devices",
+    label="Dispositivos de Windows",
+    script="net_devices.ps1",
+    allowed_agents=NETWORK_ONLY,
+    timeout_s=15,
+    row=DeviceRow,
+    read=read_devices,
 )
 
 
@@ -148,4 +189,47 @@ IP_CONFIG = ToolSpec(
     timeout_s=15,
     row=IpConfigRow,
     read=read_ip_config,
+)
+
+
+# --- net.proxy: si el equipo sale a internet a través de otro ---
+
+class ProxyRow(Strict):
+    enabled: bool
+    server: str | None
+    status: Literal["connected", "timeout", "error"] | None
+    automatic: bool
+
+
+def read_proxy(rows: list[ProxyRow]) -> list[dict[str, Any]]:
+    facts = []
+    for row in rows:
+        if row.enabled and row.status == "connected":
+            text = "Hay un proxy activado y contesta"
+        elif row.enabled:
+            text = "Hay un proxy activado, pero no contesta"
+        elif row.automatic:
+            text = "El proxy se configura solo, con un archivo de la red"
+        else:
+            text = "No hay ningún proxy"
+        facts.append({
+            "kind": "net.proxy",
+            "category": "configuration",
+            "label": "Proxy",
+            "subject": row.server or "Equipo",
+            "data": {"enabled": row.enabled, "status": row.status, "automatic": row.automatic},
+            "text": text,
+            "relevant": row.enabled and row.status != "connected",
+        })
+    return facts
+
+
+PROXY = ToolSpec(
+    name="net.proxy",
+    label="Configuración de proxy",
+    script="net_proxy.ps1",
+    allowed_agents=NETWORK_ONLY,
+    timeout_s=20,
+    row=ProxyRow,
+    read=read_proxy,
 )
