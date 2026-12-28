@@ -1,7 +1,7 @@
 /* ============================================================
    PANTALLA: CONFIGURACIÓN
    ------------------------------------------------------------
-   Los ajustes se guardan en el navegador (localStorage).
+   Los ajustes se guardan en localStorage, la memoria de la página.
    Dos funcionan ya: animaciones y fondo topográfico. Los demás
    se conectarán cuando exista la parte de Python.
    ============================================================ */

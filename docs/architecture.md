@@ -1,7 +1,7 @@
 # Arquitectura de SENTINEL
 
 > [!IMPORTANT]
-> **Estado: aprobada el 2026-12-25.** FASE 2 en curso. De momento existen la interfaz (`frontend/`), con datos simulados, y los modelos de datos (`sentinel/domain/`). El resto de la parte de Python todavía no está escrito.
+> **Estado: aprobada el 2026-12-25.** FASE 2 en curso. De momento existen la ventana, la interfaz (`frontend/`), con datos simulados, y los modelos de datos (`sentinel/domain/`). El resto de la parte de Python todavía no está escrito.
 
 ## 1. La idea en un dibujo
 
@@ -55,6 +55,7 @@ sentinel/                         ← repo
 ├── sentinel/                     ← paquete de Python
 │   ├── __main__.py               (python -m sentinel)
 │   ├── app.py                    (crea la ventana)
+│   ├── window_frame.py           (quita la barra de título de Windows)
 │   ├── bridge.py                 (lo ÚNICO que ve JavaScript)
 │   ├── domain/                   modelos Pydantic; no depende de nada más
 │   ├── tools/
@@ -77,7 +78,7 @@ sentinel/                         ← repo
 │   ├── reports/                  generator.py · plantilla
 │   └── storage/                  database.py
 ├── frontend/                     index.html · css/ · js/ · assets/ (fuentes incluidas)
-├── logos/                        logotipo en SVG y PNG
+├── logos/                        logotipo en SVG y PNG, e icono de la aplicación
 ├── scenarios/                    averías simuladas en JSON
 ├── tests/
 ├── docs/                         spec.md · architecture.md · rules.md
@@ -98,6 +99,7 @@ sentinel/                         ← repo
 | `get_events(id, since)` | Recupera eventos perdidos |
 | `export_report(id, format)` | Guarda el informe donde elija el usuario |
 | `get_system_status()` | Resumen del sistema de Inicio y si hay Ollama |
+| `minimize()` / `toggle_maximize()` / `close()` | Botones de la ventana |
 
 **Python avisa a JavaScript** con eventos numerados:
 
@@ -114,6 +116,8 @@ Tipos: `investigation.*`, `agent.started/finished`, `tool.started/finished`, `ev
 - **Los pasos de "Analizando tu ordenador" salen de esos eventos.** Como hay agentes que trabajan a la vez, puede haber varios pasos activos, y un paso que no hace falta se marca como omitido.
 - Los textos de Windows se muestran con `textContent`, nunca con `innerHTML`: un nombre de proceso podría llevar código.
 - Sin React ni herramientas de compilación: JavaScript normal dividido en archivos.
+
+**La ventana es una ventana normal de Windows** a la que solo se le quita la barra de título: conserva la sombra, el cambio de tamaño y el ajuste a los lados. La página se abre como archivo, sin servidor local.
 
 **Alternativa descartada:** un servidor local tipo FastAPI. Añade dependencias y una API que otros programas del PC podrían llamar.
 

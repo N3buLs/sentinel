@@ -43,18 +43,12 @@
 
     <div id="zona-scroll"><div class="pagina">
 
-      <!-- CABECERA: título de la pantalla y botones de la ventana -->
+      <!-- CABECERA: título de la pantalla -->
       <header>
         <span id="icono-cabecera" hidden><svg class="icono" aria-hidden="true"><use href="#icono-historial"/></svg></span>
         <div>
           <h1 id="titulo" tabindex="-1"></h1>
           <p class="suave" id="subtitulo"></p>
-        </div>
-        <div class="ventana">
-          <span class="sello-simulado">Prototipo · Datos simulados</span>
-          <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 11h18"/></svg>
-          <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="2" width="18" height="18" rx="2"/></svg>
-          <svg viewBox="0 0 22 22" aria-hidden="true"><path d="m2 2 18 18M20 2 2 20"/></svg>
         </div>
       </header>
 
@@ -79,6 +73,22 @@
       <section class="pantalla" id="config"></section>
 
     </div></div>
+
+    <!-- SELLO Y BOTONES DE LA VENTANA. Están fuera de la zona que se desplaza
+         para que se vean siempre. Los botones solo salen en la aplicación -->
+    <div class="ventana">
+      <span class="sello-simulado">Prototipo · Datos simulados</span>
+      <button data-ventana="minimize" aria-label="Minimizar">
+        <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 11h18"/></svg>
+      </button>
+      <button data-ventana="toggle_maximize" id="boton-maximizar" aria-label="Maximizar">
+        <svg class="dibujo-maximizar" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="2" width="18" height="18" rx="2"/></svg>
+        <svg class="dibujo-restaurar" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="7" width="13" height="13" rx="2"/><path d="M7 7V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3"/></svg>
+      </button>
+      <button data-ventana="close" class="boton-cerrar" aria-label="Cerrar">
+        <svg viewBox="0 0 22 22" aria-hidden="true"><path d="m2 2 18 18M20 2 2 20"/></svg>
+      </button>
+    </div>
   </main>
 
   <!-- Aviso que aparece abajo y se va solo -->
@@ -101,6 +111,7 @@
   <script src="js/animacion/hilos.js"></script>
   <script src="js/animacion/graficas.js"></script>
   <!-- 4. Piezas que se repiten -->
+  <script src="js/componentes/ventana.js"></script>
   <script src="js/componentes/aviso.js"></script>
   <script src="js/componentes/plegable.js"></script>
   <script src="js/componentes/barra.js"></script>

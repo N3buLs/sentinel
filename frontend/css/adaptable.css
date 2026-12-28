@@ -75,9 +75,6 @@
   .investigacion .suave {
     white-space: normal;
   }
-  .ventana {
-    gap: 2.2rem;
-  }
 
   /* Barra negra */
   .panel-agentes,
@@ -305,15 +302,13 @@
     padding: 1.8rem 1.6rem 2.4rem;
   }
   header {
-    flex-wrap: wrap;
     gap: 1rem;
+    padding: 4.4rem 0 0;
   }
   .ventana {
-    order: -1;
-    flex-basis: 100%;
-  }
-  .ventana svg {
-    display: none;
+    left: 1.2rem;
+    right: auto;
+    top: 1.2rem;
   }
   #icono-cabecera {
     width: 6rem;

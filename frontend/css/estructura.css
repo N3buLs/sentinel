@@ -49,6 +49,7 @@ aside > :not(canvas) {
   height: 3.8rem;
   margin-bottom: 6.8rem;
   letter-spacing: -0.03em;
+  app-region: drag;
 }
 .manada {
   position: relative;
@@ -197,43 +198,25 @@ main {
   max-width: 190rem;
 }
 
-/* ---------- Cabecera: título, frase y botones de la ventana ---------- */
+/* ---------- Cabecera: título y frase ----------
+   app-region: drag permite mover la ventana arrastrando desde aquí.
+   El hueco de la derecha es para el sello y los botones de la ventana. */
 
 header {
   display: flex;
   align-items: flex-start;
   margin-bottom: 2.8rem;
+  padding-right: 38rem;
+  app-region: drag;
 }
 header p {
   font-size: 2.15rem;
   margin-top: 0.5rem;
   white-space: nowrap;
 }
-header > div:not(.ventana) {
+header > div {
   flex: 1;
   min-width: 0;
-}
-.ventana {
-  display: flex;
-  align-items: center;
-  gap: 3.6rem;
-  padding-top: 0.2rem;
-}
-.ventana svg {
-  width: 2.2rem;
-  height: 2.2rem;
-  fill: none;
-  stroke: #000;
-  stroke-width: 2.6;
-}
-.sello-simulado {
-  font-size: 1.6rem;
-  white-space: nowrap;
-  border: 1px solid #d9a441;
-  background: #fff6e2;
-  color: #6b4500;
-  border-radius: 9rem;
-  padding: 0.4rem 1.3rem;
 }
 #icono-cabecera {
   width: 7.4rem;
@@ -257,6 +240,70 @@ header.con-cifras {
 }
 #titulo {
   outline: 0;
+}
+
+/* ---------- Sello de datos simulados y botones de la ventana ----------
+   Se quedan fijos arriba a la derecha aunque se baje por la página. */
+
+.ventana {
+  position: absolute;
+  top: 1.6rem;
+  right: 3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  border-radius: 1.4rem;
+  transition: background 0.2s;
+}
+.ventana.con-fondo {
+  background: #ffffffeb;
+}
+.sello-simulado {
+  font-size: 1.6rem;
+  white-space: nowrap;
+  border: 1px solid #d9a441;
+  background: #fff6e2;
+  color: #6b4500;
+  border-radius: 9rem;
+  padding: 0.4rem 1.3rem;
+}
+.en-aplicacion .sello-simulado {
+  margin-right: 1.2rem;
+}
+.ventana button {
+  display: none;
+  width: 5rem;
+  height: 4rem;
+  border-radius: 1rem;
+  place-items: center;
+  transition: background 0.2s;
+}
+.en-aplicacion .ventana button {
+  display: grid;
+}
+.ventana button:hover {
+  background: #0000001a;
+}
+.ventana .boton-cerrar:hover {
+  background: #c42b1c;
+}
+.ventana svg {
+  width: 2rem;
+  height: 2rem;
+  fill: none;
+  stroke: #000;
+  stroke-width: 2.6;
+}
+.ventana .boton-cerrar:hover svg {
+  stroke: #fff;
+}
+.dibujo-restaurar,
+.maximizada .dibujo-maximizar {
+  display: none;
+}
+.maximizada .dibujo-restaurar {
+  display: block;
 }
 
 /* ---------- Pantallas: solo se ve la que tiene la clase «activo» ---------- */
