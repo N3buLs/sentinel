@@ -7,7 +7,7 @@ from ..domain import Limitation, Metric, Severity
 from .base import Cause
 
 NO_INTERNET = "Alto: no hay conexión a internet."
-ONLY_SLOW = "Moderado: hay conexión, pero va lenta."
+ONLY_SLOW = "Moderado: la conexión va lenta, pero no está cortada."
 
 CHECK_OTHERS = "Comprobar si les ocurre lo mismo a otros equipos de la casa."
 RESTART_ROUTER = "Reiniciar el router y esperar unos minutos."
@@ -221,7 +221,7 @@ CAUSES = {
         order=40,
         stops=True,
         title="El router no responde",
-        summary="El equipo está bien configurado, pero no consigue hablar con el router.",
+        summary="El equipo no consigue hablar con el router, que es la salida a internet.",
         detail="El router no contesta y tampoco aparece en la red.",
         area="El router, o la conexión hasta él",
         severity=Severity.HIGH,
@@ -291,7 +291,7 @@ CAUSES = {
         stops=False,
         title="La salida a internet va muy lenta",
         summary="Hay conexión, pero los destinos de internet tardan demasiado en contestar.",
-        detail="El router contesta bien. El retraso aparece al salir a internet.",
+        detail="Los destinos de internet contestan, pero mucho más tarde de lo normal.",
         area="La línea de internet",
         severity=Severity.MODERATE,
         severity_reason=ONLY_SLOW,

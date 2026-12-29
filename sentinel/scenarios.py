@@ -31,7 +31,7 @@ from .domain import (
 from .domain.base import Strict
 from .evidence import Conclusion, conclude
 from .tools.catalog import CATALOG
-from .tools.registry import make_facts
+from .tools.registry import make_facts, make_limitation
 
 FOLDER = Path(__file__).resolve().parent.parent / "scenarios"
 
@@ -45,6 +45,8 @@ class Step(Strict):
     duration_ms: int = Field(ge=0)
     params: dict[str, Any] = Field(default_factory=dict)
     rows: list[dict[str, Any]] | None = None
+    # Solo si la consulta no sale bien. En los demás casos se sabe por los resultados.
+    status: Literal["denied", "timeout", "failed"] | None = None
     facts: list[FactContent] = Field(default_factory=list)
 
 
@@ -74,6 +76,7 @@ class Scenario(Strict):
         """Devuelve la investigación terminada. Al crearla se comprueban todas sus reglas."""
         runs: list[ToolRun] = []
         facts: list[Fact] = []
+        limitations = list(self.limitations)
         numbers = count(1)
         finished_at = started_at
         for agent, plan in self.agents.items():
@@ -85,14 +88,17 @@ class Scenario(Strict):
                     tool=step.tool,
                     agent=agent,
                     params=step.params,
-                    status=ToolStatus.EMPTY if step.rows == [] else ToolStatus.OK,
+                    status=step.status
+                    or (ToolStatus.EMPTY if step.rows == [] else ToolStatus.OK),
                     source=Source.SIMULATED,
                     started_at=now,
                     duration_ms=step.duration_ms,
                 )
                 now += timedelta(milliseconds=step.duration_ms)
                 runs.append(run)
-                if step.rows is None:
+                if step.status:
+                    limitations.append(make_limitation(CATALOG[step.tool], run))
+                elif step.rows is None:
                     facts += [
                         Fact(**content.model_dump(), run_id=run.id, observed_at=now)
                         for content in step.facts
@@ -105,10 +111,10 @@ class Scenario(Strict):
 
         if self.diagnosis:
             result = Conclusion(
-                facts, self.diagnosis, self.hypotheses, self.pending_checks, self.limitations
+                facts, self.diagnosis, self.hypotheses, self.pending_checks, limitations
             )
         else:
-            result = conclude(self.incident_type, runs, facts, self.limitations)
+            result = conclude(self.incident_type, runs, facts, limitations)
 
         return Investigation(
             id=id,

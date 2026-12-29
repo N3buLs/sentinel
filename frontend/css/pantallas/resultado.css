@@ -315,6 +315,10 @@
   grid-template-columns: 1.6fr 1fr;
   gap: 1.6rem;
 }
+/* si solo hay una lista, ocupa todo el ancho */
+.comprobado:where(:has(> :only-child)) {
+  grid-template-columns: minmax(0, 1fr);
+}
 /* la primera lista es la más larga y va en dos columnas */
 .lista-comprobado:first-child ul {
   display: grid;

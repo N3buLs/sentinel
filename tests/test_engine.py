@@ -3,6 +3,7 @@
 Se parte de una red sana y se estropea una cosa cada vez. Todos los datos son inventados.
 """
 
+import random
 from datetime import UTC, datetime
 from itertools import count
 
@@ -287,11 +288,43 @@ def test_company_proxy_is_not_a_failure():
 
 # --- Reglas comunes ---
 
+DENIED = Limitation(subject="Prueba de conexión", reason="Windows no ha dado permiso")
+
+
 def test_x01_what_was_not_checked_is_not_fine():
-    denied = Limitation(subject="Prueba de conexión", reason="Windows no ha dado permiso")
-    result = diagnose([denied], net_test_tcp=None)
+    result = diagnose([DENIED], net_test_tcp=None)
     assert result.diagnosis.title == "No se ha encontrado la avería"
-    assert denied in result.limitations
+    assert result.diagnosis.coverage == "partial"
+    assert DENIED in result.limitations
+
+
+def test_x01_a_minor_check_does_not_hide_that_it_works():
+    # Si se sale a internet, la tarjeta y el router funcionan aunque no se hayan podido leer.
+    result = diagnose([DENIED], net_adapters=None, net_ping_gateway=None, net_neighbors=None)
+    assert result.diagnosis.title == "Ahora mismo la conexión funciona"
+    assert DENIED in result.limitations
+
+
+def test_nothing_read_is_not_a_result():
+    subjects = ("Proxy", "Router", "Router")
+    limitations = [Limitation(subject=subject, reason="Sin permiso") for subject in subjects]
+    result = run_tools({}, limitations)
+    assert result.diagnosis.coverage == "none"
+    assert result.diagnosis.title == "No se ha podido revisar el equipo"
+    # Si siempre es por lo mismo, se dice una sola vez.
+    assert [item.subject for item in result.limitations] == ["Todas las consultas"]
+
+
+def test_repeated_limitations_are_shown_once():
+    result = diagnose([DENIED, DENIED], net_test_tcp=None)
+    assert [item.subject for item in result.limitations].count(DENIED.subject) == 1
+
+
+def test_dns_is_not_blamed_without_knowing_if_there_is_exit():
+    # Sin saber si hay salida, no se puede decir "hay conexión, pero falla el DNS".
+    result = diagnose([DENIED], net_test_tcp=None, net_resolve_dns=DEAD_DNS)
+    assert result.diagnosis.level is AREA
+    assert result.diagnosis.fault_area == "El servidor DNS"
 
 
 def test_x02_a_tie_shows_both_causes():
@@ -301,11 +334,16 @@ def test_x02_a_tie_shows_both_causes():
 
 
 def test_x03_the_first_failure_explains_the_rest():
-    # Sin tarjeta tampoco hay DNS, pero no se le culpa.
+    # Sin dirección tampoco hay puerta de enlace, pero la causa es la primera.
+    result = broken(net_ip_config=[ip("169.254.1.2", gateways=())])
+    second = next(h for h in result.hypotheses if h.title == "Falta la dirección del router")
+    assert second.status is HypothesisStatus.PROPOSED
+    assert second.id not in result.diagnosis.hypothesis_ids
+
+
+def test_x03_dns_is_not_blamed_without_connection():
     result = broken(net_adapters=[OFF], net_ip_config=[])
-    dns_cause = next(h for h in result.hypotheses if "DNS" in h.title)
-    assert dns_cause.status is HypothesisStatus.PROPOSED
-    assert dns_cause.id not in result.diagnosis.hypothesis_ids
+    assert not any("DNS" in h.title for h in result.hypotheses)
 
 
 def test_x03_a_cut_goes_before_a_slow_network():
@@ -313,6 +351,13 @@ def test_x03_a_cut_goes_before_a_slow_network():
         net_ping_gateway=[ping(80, 90, 85, 85)], net_resolve_dns=[*DEAD_DNS, OTHER_DNS]
     )
     assert "C19" in main_rules(result)
+
+
+def test_a_slow_part_does_not_explain_a_cut():
+    # El DNS va lento, pero además no hay salida: lo importante es lo segundo.
+    result = diagnose(net_test_tcp=tcp("timeout", 8000), net_resolve_dns=[dns(ms=3000), OTHER_DNS])
+    assert result.diagnosis.level is AREA
+    assert "línea" in result.diagnosis.fault_area
 
 
 def test_only_hints_stay_in_the_area():
@@ -327,6 +372,75 @@ def test_same_dns_server_does_not_confirm():
     own = [row | {"servers": ["1.1.1.1"]} for row in DEAD_DNS]
     result = diagnose(net_resolve_dns=[*own, OTHER_DNS])
     assert result.diagnosis.level is PROBABLE
+
+
+# --- Muchas combinaciones: lo que nunca puede pasar ---
+
+# None es que la consulta no ha salido bien.
+OPTIONS = {
+    "net.adapters": [None, [], [adapter()], [OFF], [UNPLUGGED], [OFF, UNPLUGGED], [adapter(), OFF]],
+    "net.devices": [None, [], [{"name": "T", "physical": True, "problem": 22}], HEALTHY["net.devices"]],
+    "net.ip_config": [
+        None, [], [ip()], [ip(gateways=())], [ip(state=2)], [ip("10.0.0.5", dhcp=False)],
+        [ip("169.254.1.2", gateways=())],
+    ],
+    "net.ping_gateway": [None, [], [ping()], [ping(3, 3, 3, 3)], [ping(90, 95)]],
+    "net.neighbors": [None, [], [neighbor(0)], [neighbor(4)], [neighbor(5)]],
+    "net.test_tcp": [None, tcp(), tcp("timeout", 8000), tcp("error", 3), tcp(ms=5200),
+                     [tcp()[0], tcp("timeout", 8000)[1]]],
+    "net.resolve_dns": [
+        None, HEALTHY["net.resolve_dns"], DEAD_DNS, [*DEAD_DNS, OTHER_DNS],
+        [dns(ms=3000), OTHER_DNS], [dns(), dns("not_found", name="www.microsoft.com")],
+        [dns("no_server", 1)],
+    ],
+    "net.proxy": [None, [proxy(enabled=False)], [proxy()], [proxy(status="timeout")]],
+    "service.detail": [None, [service("Dhcp")], [service("Dhcp", running=False)],
+                       [service("WlanSvc", running=False)], [service("nsi", running=False)]],
+    "event.service_errors": [None, [], [{"service": "Dhcp", "event": 7000, "time": NOW}]],
+}
+
+
+def test_many_combinations_never_lie():
+    # Semilla fija: si algo falla, falla siempre igual.
+    chance = random.Random(35)
+    seen = set()
+    for _ in range(3000):
+        answers = {tool: chance.choice(options) for tool, options in OPTIONS.items()}
+        limitations = [
+            Limitation(subject=tool, reason="No se ha podido leer")
+            for tool, rows in answers.items() if rows is None
+        ]
+        # Al crear la investigación, los modelos rechazan un diagnóstico sin demostrar.
+        result = run_tools(answers, limitations)
+        diagnosis = result.diagnosis
+        seen.add((diagnosis.level, diagnosis.coverage))
+
+        def works(kind, status):
+            return any(f.kind == kind and f.data["status"] == status for f in result.facts)
+
+        exit_works = works("net.tcp_connection", "connected")
+        if diagnosis.level is FINE and diagnosis.coverage == "full":
+            assert exit_works or works("net.proxy", "connected"), answers
+            assert works("dns.resolution", "resolved"), answers
+        if "DNS" in diagnosis.title and diagnosis.level is not AREA:
+            assert exit_works, answers  # se afirma que hay conexión
+        if "lent" in diagnosis.title:
+            # Con un proxy que contesta es normal que la salida directa esté cerrada.
+            cut = works("net.tcp_connection", "timeout") and not works("net.proxy", "connected")
+            assert exit_works or not cut, answers
+        relevant = {fact.id for fact in result.facts if fact.relevant}
+        assert not relevant & set(diagnosis.ruled_out), answers
+        assert len({(x.subject, x.reason) for x in result.limitations}) == len(result.limitations)
+
+        # Las consultas van a la vez: el orden en que contestan no puede cambiar la respuesta.
+        shuffled = list(answers.items())
+        chance.shuffle(shuffled)
+        other = run_tools(dict(shuffled), limitations).diagnosis
+        assert (other.level, other.title) == (diagnosis.level, diagnosis.title), answers
+
+    # Entre todas han salido todos los niveles, así que la prueba no es de adorno.
+    assert {level for level, _ in seen} == set(ResponseLevel)
+    assert {"full", "partial"} <= {coverage for level, coverage in seen if level is FINE}
 
 
 # --- Orden interno ---

@@ -17,13 +17,12 @@ def plan_connectivity(page: str | None) -> dict[str, Work]:
         # El equipo
         (Request("net.adapters"), Request("net.devices"), Request("net.ip_config")),
         (Request("net.ping_gateway"), Request("net.proxy")),
-        # Los vecinos van después del ping: es lo que hace que aparezca el router
+        # Todo lo que puede tardar en rendirse va junto, para no sumar las esperas
         (
+            # Los vecinos van después del ping: es lo que hace que aparezca el router
             Request("net.neighbors"),
             *(Request("net.test_tcp", {"destination": server}) for server in SERVERS),
-        ),
-        # El DNS: el del equipo y otros dos para comparar
-        (
+            # El DNS: el del equipo y otros dos para comparar
             *(Request("net.resolve_dns", {"name": name}) for name in NAMES),
             *(Request("net.resolve_dns", {"name": NAMES[0], "server": server})
               for server in SERVERS),

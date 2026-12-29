@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from ..domain import Fact, Limitation, Source, ToolRun, ToolStatus
 from .catalog import CATALOG
 from .catalog.connection import FIXED_DESTINATIONS
-from .powershell import ScriptDenied, ScriptError, run_script
+from .powershell import PowerShellBlocked, ScriptDenied, ScriptError, run_script
 from .redaction import redact
 from .spec import ToolSpec
 
@@ -29,6 +29,7 @@ REASONS = {
     ToolStatus.TIMEOUT: "La consulta ha tardado demasiado",
     ToolStatus.FAILED: "La consulta ha fallado",
 }
+BLOCKED = "Este equipo no permite usar PowerShell para consultarlo"
 
 
 class ToolRejected(Exception):
@@ -58,6 +59,11 @@ def make_facts(
     ]
 
 
+def make_limitation(spec: ToolSpec, run: ToolRun, reason: str | None = None) -> Limitation:
+    """Lo que se dice de una consulta que no ha salido bien."""
+    return Limitation(subject=spec.label, reason=reason or REASONS[run.status], run_id=run.id)
+
+
 class Registry:
     """Uno por investigación, para que los números de sus consultas y hechos no se repitan."""
 
@@ -78,12 +84,15 @@ class Registry:
         # 1. Consultar
         started_at, clock = datetime.now(UTC), time.perf_counter()
         rows: list[Any] = []
+        reason = None
         try:
             output = await run_script(spec.script, clean_params, spec.timeout_s)
             rows = [spec.row.model_validate(row) for row in redact(output)]
             status = ToolStatus.OK if rows else ToolStatus.EMPTY
         except TimeoutError:
             status = ToolStatus.TIMEOUT
+        except PowerShellBlocked:
+            status, reason = ToolStatus.DENIED, BLOCKED
         except ScriptDenied:
             status = ToolStatus.DENIED
         except ScriptError as error:
@@ -108,8 +117,7 @@ class Registry:
 
         # 2. Si no se pudo mirar, se dice
         if status in REASONS:
-            limitation = Limitation(subject=spec.label, reason=REASONS[status], run_id=run.id)
-            return ToolResult(run, limitation=limitation)
+            return ToolResult(run, limitation=make_limitation(spec, run, reason))
 
         # 3. Convertir en hechos. Con una lista vacía también puede haber alguno
         return ToolResult(run, make_facts(spec, rows, run.id, datetime.now(UTC), self._fact_numbers))

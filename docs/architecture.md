@@ -310,6 +310,7 @@ class Diagnosis(Strict):
     summary: str
     next_steps: list[str] = Field(min_length=1)
     ruled_out: list[str] = Field(default_factory=list)  # hechos que demuestran lo que está bien
+    coverage: Literal["full", "partial", "none"] = "full"  # cuánto se ha podido mirar
     # Niveles 1, 2 y 3
     severity: Severity | None = None
     severity_reason: str | None = None
@@ -367,6 +368,7 @@ RESOLVE_DNS = ToolSpec(
 - Un test analiza los scripts **sin ejecutarlos** y falla si aparece un comando que no esté en la lista permitida. Son consultas (`Get-*` concretos y `Resolve-DnsName`) y los de dar formato. Tampoco deja guardar archivos, leer otra clave del registro ni usar más funciones de .NET que la de las tildes y la de abrir una conexión.
 - Si una consulta no sale bien, se convierte en una limitación: nunca cuenta como "está bien".
 - Se ejecuta con los permisos normales del usuario. **Nunca pide administrador.**
+- Si el equipo tiene PowerShell bloqueado o limitado, como en algunas empresas, no se intenta saltar: se explica.
 - Solo se puede preguntar por los servicios de una lista fija.
 
 > [!WARNING]
@@ -417,7 +419,11 @@ Python con reglas escritas. **No usa IA**: con los mismos hechos, siempre da el 
 1. **Reglas:** cada una da señales a favor o en contra de una causa. Una consecuencia ("no hay salida a internet") apoya una causa, pero no puede proponerla.
 2. **Causa principal:** primero las que cortan la conexión y, entre ellas, la más cercana al equipo. Las siguientes quedan como "ya lo explica otra causa".
 3. **Nivel:** 1 si ha superado su prueba, 2 si está respaldada y 3 si solo hay indicios o el motivo no se ve desde el equipo. Nivel 3 también si algo falla y las pruebas se contradicen.
-4. **Nivel 4:** dice "todo funciona" solo si se han comprobado todas las capas. Si algo no se pudo mirar, o queda algo raro sin explicar, sale en Limitaciones.
+4. **Nivel 4:** dice "todo funciona" solo si se ha visto salida a internet y un DNS que contesta: con eso, lo de antes también funciona. Si falta alguna, dice que el análisis está incompleto. Si no se ha podido leer nada, que no se ha podido revisar el equipo (`coverage`: `full`, `partial` o `none`).
+
+Lo que no se pudo mirar, o queda raro sin explicar, sale en Limitaciones, una sola vez.
+
+Un test prueba miles de combinaciones de fallos y comprueba lo que nunca puede pasar: decir que todo funciona sin haberlo visto, culpar al DNS sin saber si hay conexión, o cambiar de respuesta según el orden en que contestan las consultas.
 
 Los escenarios que resuelve el motor guardan lo que habría contestado Windows y pasan por las mismas lecturas y reglas. Señal wifi y CPU siguen escritos a mano hasta que existan sus reglas.
 

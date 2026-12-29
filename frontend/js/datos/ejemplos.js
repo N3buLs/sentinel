@@ -9,6 +9,558 @@
      investigacion -> lo mismo que devuelve get_investigation
    ============================================================ */
 const EJEMPLOS = {
+  "contradictorio": {
+    "tareas": {
+      "network": "Comprobando router, salida y DNS...",
+      "event": "Leyendo eventos de los servicios de red...",
+      "system": "Revisando los servicios de red..."
+    },
+    "investigacion": {
+      "id": "contradictorio",
+      "description": "Ejemplo",
+      "incident_type": "connectivity",
+      "status": "completed",
+      "mode": "rules",
+      "source": "simulated",
+      "started_at": "2026-12-28T10:24:00Z",
+      "finished_at": "2026-12-28T10:24:15.970000Z",
+      "runs": [
+        {
+          "id": "R1",
+          "tool": "net.adapters",
+          "agent": "network",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 700
+        },
+        {
+          "id": "R2",
+          "tool": "net.devices",
+          "agent": "network",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00.700000Z",
+          "duration_ms": 600
+        },
+        {
+          "id": "R3",
+          "tool": "net.ip_config",
+          "agent": "network",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:01.300000Z",
+          "duration_ms": 900
+        },
+        {
+          "id": "R4",
+          "tool": "net.ping_gateway",
+          "agent": "network",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:02.200000Z",
+          "duration_ms": 900
+        },
+        {
+          "id": "R5",
+          "tool": "net.neighbors",
+          "agent": "network",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:03.100000Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R6",
+          "tool": "net.test_tcp",
+          "agent": "network",
+          "params": {
+            "destination": "1.1.1.1"
+          },
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:03.600000Z",
+          "duration_ms": 3400
+        },
+        {
+          "id": "R7",
+          "tool": "net.test_tcp",
+          "agent": "network",
+          "params": {
+            "destination": "8.8.8.8"
+          },
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:07Z",
+          "duration_ms": 3400
+        },
+        {
+          "id": "R8",
+          "tool": "net.resolve_dns",
+          "agent": "network",
+          "params": {
+            "name": "www.microsoft.com"
+          },
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:10.400000Z",
+          "duration_ms": 418
+        },
+        {
+          "id": "R9",
+          "tool": "net.resolve_dns",
+          "agent": "network",
+          "params": {
+            "name": "www.google.com"
+          },
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:10.818000Z",
+          "duration_ms": 421
+        },
+        {
+          "id": "R10",
+          "tool": "net.resolve_dns",
+          "agent": "network",
+          "params": {
+            "name": "www.google.com",
+            "server": "1.1.1.1"
+          },
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:11.239000Z",
+          "duration_ms": 431
+        },
+        {
+          "id": "R11",
+          "tool": "net.proxy",
+          "agent": "network",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:11.670000Z",
+          "duration_ms": 400
+        },
+        {
+          "id": "R12",
+          "tool": "event.service_errors",
+          "agent": "event",
+          "params": {},
+          "status": "empty",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 2400
+        },
+        {
+          "id": "R13",
+          "tool": "service.detail",
+          "agent": "system",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 2100
+        }
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "kind": "net.adapter",
+          "subject": "Wi-Fi",
+          "data": {
+            "state": "connected",
+            "medium": "wifi",
+            "description": "Tarjeta Wi-Fi"
+          },
+          "category": "network",
+          "label": "Adaptador de red",
+          "text": "Wi-Fi conectado",
+          "read_from": "Adaptadores de red",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:00.700000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F2",
+          "kind": "net.adapter",
+          "subject": "Ethernet",
+          "data": {
+            "state": "disconnected",
+            "medium": "cable",
+            "description": "Tarjeta de cable"
+          },
+          "category": "network",
+          "label": "Adaptador de red",
+          "text": "Ethernet sin conexión",
+          "read_from": "Adaptadores de red",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:00.700000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F3",
+          "kind": "net.device",
+          "subject": "Tarjeta Wi-Fi",
+          "data": {
+            "problem": 0
+          },
+          "category": "configuration",
+          "label": "Dispositivo de red",
+          "text": "Tarjeta Wi-Fi: Windows la detecta sin problemas",
+          "read_from": "Dispositivos de Windows",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:01.300000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F4",
+          "kind": "net.device",
+          "subject": "Tarjeta de cable",
+          "data": {
+            "problem": 0
+          },
+          "category": "configuration",
+          "label": "Dispositivo de red",
+          "text": "Tarjeta de cable: Windows la detecta sin problemas",
+          "read_from": "Dispositivos de Windows",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:01.300000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F5",
+          "kind": "net.ip_address",
+          "subject": "Wi-Fi",
+          "data": {
+            "dhcp": true,
+            "addresses": [
+              {
+                "address": "192.168.1.34",
+                "prefix": 24,
+                "automatic": false,
+                "duplicate": false
+              }
+            ],
+            "dns": [
+              "192.168.1.1"
+            ]
+          },
+          "category": "network",
+          "label": "Dirección IP",
+          "text": "Dirección IP: 192.168.1.34",
+          "read_from": "Configuración IP",
+          "relevant": false,
+          "run_id": "R3",
+          "observed_at": "2026-12-28T10:24:02.200000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F6",
+          "kind": "net.gateway",
+          "subject": "Wi-Fi",
+          "data": {
+            "gateways": [
+              "192.168.1.1"
+            ]
+          },
+          "category": "network",
+          "label": "Puerta de enlace",
+          "text": "Puerta de enlace: 192.168.1.1",
+          "read_from": "Configuración IP",
+          "relevant": false,
+          "run_id": "R3",
+          "observed_at": "2026-12-28T10:24:02.200000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F7",
+          "kind": "net.gateway_ping",
+          "subject": "192.168.1.1",
+          "data": {
+            "replied": true,
+            "latency_ms": 3,
+            "slow": false,
+            "lost": 0,
+            "sent": 4
+          },
+          "category": "network",
+          "label": "Router",
+          "text": "El router responde en 3 ms",
+          "read_from": "Prueba con el router",
+          "relevant": false,
+          "run_id": "R4",
+          "observed_at": "2026-12-28T10:24:03.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F8",
+          "kind": "net.neighbor",
+          "subject": "192.168.1.1",
+          "data": {
+            "seen": "now"
+          },
+          "category": "network",
+          "label": "Router en la red",
+          "text": "El router aparece en la red",
+          "read_from": "Equipos vecinos",
+          "relevant": false,
+          "run_id": "R5",
+          "observed_at": "2026-12-28T10:24:03.600000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F9",
+          "kind": "net.tcp_connection",
+          "subject": "1.1.1.1",
+          "data": {
+            "status": "timeout",
+            "latency_ms": 8000,
+            "slow": true
+          },
+          "category": "network",
+          "label": "Salida a internet",
+          "text": "1.1.1.1 no ha contestado en 8 segundos",
+          "read_from": "Prueba de conexión",
+          "relevant": true,
+          "run_id": "R6",
+          "observed_at": "2026-12-28T10:24:07Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F10",
+          "kind": "net.tcp_connection",
+          "subject": "8.8.8.8",
+          "data": {
+            "status": "timeout",
+            "latency_ms": 8000,
+            "slow": true
+          },
+          "category": "network",
+          "label": "Salida a internet",
+          "text": "8.8.8.8 no ha contestado en 8 segundos",
+          "read_from": "Prueba de conexión",
+          "relevant": true,
+          "run_id": "R7",
+          "observed_at": "2026-12-28T10:24:10.400000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F11",
+          "kind": "dns.resolution",
+          "subject": "www.microsoft.com",
+          "data": {
+            "configured": true,
+            "servers": [
+              "192.168.1.1"
+            ],
+            "status": "resolved",
+            "latency_ms": 18,
+            "slow": false
+          },
+          "category": "network",
+          "label": "DNS configurado",
+          "text": "El DNS configurado encuentra www.microsoft.com en 18 ms",
+          "read_from": "Consulta DNS",
+          "relevant": false,
+          "run_id": "R8",
+          "observed_at": "2026-12-28T10:24:10.818000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F12",
+          "kind": "dns.resolution",
+          "subject": "www.google.com",
+          "data": {
+            "configured": true,
+            "servers": [
+              "192.168.1.1"
+            ],
+            "status": "resolved",
+            "latency_ms": 21,
+            "slow": false
+          },
+          "category": "network",
+          "label": "DNS configurado",
+          "text": "El DNS configurado encuentra www.google.com en 21 ms",
+          "read_from": "Consulta DNS",
+          "relevant": false,
+          "run_id": "R9",
+          "observed_at": "2026-12-28T10:24:11.239000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F13",
+          "kind": "dns.resolution",
+          "subject": "www.google.com",
+          "data": {
+            "configured": false,
+            "servers": [
+              "1.1.1.1"
+            ],
+            "status": "resolved",
+            "latency_ms": 31,
+            "slow": false
+          },
+          "category": "network",
+          "label": "DNS público",
+          "text": "El DNS público 1.1.1.1 encuentra www.google.com en 31 ms",
+          "read_from": "Consulta DNS",
+          "relevant": false,
+          "run_id": "R10",
+          "observed_at": "2026-12-28T10:24:11.670000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F14",
+          "kind": "net.proxy",
+          "subject": "Equipo",
+          "data": {
+            "enabled": false,
+            "status": null,
+            "automatic": false
+          },
+          "category": "configuration",
+          "label": "Proxy",
+          "text": "No hay ningún proxy",
+          "read_from": "Configuración de proxy",
+          "relevant": false,
+          "run_id": "R11",
+          "observed_at": "2026-12-28T10:24:12.070000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F15",
+          "kind": "event.no_service_errors",
+          "subject": "Servicios de red",
+          "data": {},
+          "category": "event",
+          "label": "Eventos de servicios",
+          "text": "Sin errores recientes en los servicios de red",
+          "read_from": "Eventos de Windows",
+          "relevant": false,
+          "run_id": "R12",
+          "observed_at": "2026-12-28T10:24:02.400000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F16",
+          "kind": "service.all_ok",
+          "subject": "Servicios de red",
+          "data": {
+            "names": [
+              "Dhcp",
+              "Dnscache",
+              "WlanSvc"
+            ]
+          },
+          "category": "configuration",
+          "label": "Servicio de Windows",
+          "text": "Los servicios de red están como deben",
+          "read_from": "Servicios de Windows",
+          "relevant": false,
+          "run_id": "R13",
+          "observed_at": "2026-12-28T10:24:02.100000Z",
+          "occurred_at": null
+        }
+      ],
+      "hypotheses": [
+        {
+          "id": "H1",
+          "title": "El fallo está fuera de tu equipo",
+          "origin": "rule",
+          "status": "discarded",
+          "confidence": "low",
+          "confidence_reason": "Descartada: Un servidor de internet sí ha contestado.",
+          "links": [
+            {
+              "fact_id": "F9",
+              "relation": "supports",
+              "strength": "strong",
+              "rule_id": "C17",
+              "explanation": "Desde el router no se llega a este destino."
+            },
+            {
+              "fact_id": "F10",
+              "relation": "supports",
+              "strength": "strong",
+              "rule_id": "C17",
+              "explanation": "Desde el router no se llega a este destino."
+            },
+            {
+              "fact_id": "F7",
+              "relation": "supports",
+              "strength": "weak",
+              "rule_id": "C17",
+              "explanation": "El equipo sí llega hasta el router."
+            },
+            {
+              "fact_id": "F8",
+              "relation": "supports",
+              "strength": "weak",
+              "rule_id": "C17",
+              "explanation": "El equipo sí llega hasta el router."
+            },
+            {
+              "fact_id": "F13",
+              "relation": "contradicts",
+              "strength": "strong",
+              "rule_id": "C17",
+              "explanation": "Un servidor de internet sí ha contestado."
+            }
+          ]
+        }
+      ],
+      "pending_checks": [],
+      "limitations": [
+        {
+          "subject": "El motivo",
+          "reason": "Los datos no apuntan a una sola causa.",
+          "run_id": null
+        }
+      ],
+      "diagnosis": {
+        "level": "fault_area",
+        "title": "El fallo parece estar en el router o la línea de internet",
+        "summary": "Se sabe qué parte falla, pero las comprobaciones no apuntan a una sola causa.",
+        "next_steps": [
+          "Repetir el diagnóstico dentro de unos minutos.",
+          "Comprobar si les ocurre lo mismo a otros equipos de la casa."
+        ],
+        "ruled_out": [
+          "F1",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7",
+          "F8",
+          "F11",
+          "F12",
+          "F13",
+          "F14",
+          "F15",
+          "F16"
+        ],
+        "coverage": "full",
+        "severity": "high",
+        "severity_reason": "Alto: una parte de la conexión no funciona.",
+        "fault_area": "El router o la línea de internet",
+        "hypothesis_ids": [],
+        "detail": null,
+        "proof": null,
+        "metrics": []
+      }
+    }
+  },
   "correcto": {
     "tareas": {
       "network": "Comprobando router, salida y DNS...",
@@ -476,6 +1028,7 @@ const EJEMPLOS = {
           "F14",
           "F15"
         ],
+        "coverage": "full",
         "severity": null,
         "severity_reason": null,
         "fault_area": null,
@@ -759,6 +1312,7 @@ const EJEMPLOS = {
           "F7",
           "F8"
         ],
+        "coverage": "full",
         "severity": "high",
         "severity_reason": "Alto: afecta al uso normal del equipo y sigue ocurriendo.",
         "fault_area": null,
@@ -1122,30 +1676,6 @@ const EJEMPLOS = {
               "explanation": "No se puede salir a internet."
             }
           ]
-        },
-        {
-          "id": "H2",
-          "title": "El servidor DNS no responde",
-          "origin": "rule",
-          "status": "proposed",
-          "confidence": "low",
-          "confidence_reason": "Baja: ya lo explica otra causa: El adaptador de red está desactivado.",
-          "links": [
-            {
-              "fact_id": "F5",
-              "relation": "supports",
-              "strength": "strong",
-              "rule_id": "C19",
-              "explanation": "El DNS configurado no encuentra la página."
-            },
-            {
-              "fact_id": "F6",
-              "relation": "supports",
-              "strength": "strong",
-              "rule_id": "C19",
-              "explanation": "El DNS configurado no encuentra la página."
-            }
-          ]
         }
       ],
       "pending_checks": [],
@@ -1168,6 +1698,7 @@ const EJEMPLOS = {
           "F8",
           "F9"
         ],
+        "coverage": "full",
         "severity": "high",
         "severity_reason": "Alto: no hay conexión a internet.",
         "fault_area": null,
@@ -1727,6 +2258,7 @@ const EJEMPLOS = {
           "F15",
           "F16"
         ],
+        "coverage": "full",
         "severity": "high",
         "severity_reason": "Alto: impide navegar, aunque el resto del equipo funciona.",
         "fault_area": null,
@@ -2241,13 +2773,14 @@ const EJEMPLOS = {
           "F14",
           "F15"
         ],
+        "coverage": "full",
         "severity": "moderate",
-        "severity_reason": "Moderado: hay conexión, pero va lenta.",
+        "severity_reason": "Moderado: la conexión va lenta, pero no está cortada.",
         "fault_area": null,
         "hypothesis_ids": [
           "H1"
         ],
-        "detail": "El router contesta bien. El retraso aparece al salir a internet.",
+        "detail": "Los destinos de internet contestan, pero mucho más tarde de lo normal.",
         "proof": null,
         "metrics": [
           {
@@ -2765,30 +3298,6 @@ const EJEMPLOS = {
               "explanation": "El equipo sí llega hasta el router."
             }
           ]
-        },
-        {
-          "id": "H2",
-          "title": "El servidor DNS no responde",
-          "origin": "rule",
-          "status": "proposed",
-          "confidence": "low",
-          "confidence_reason": "Baja: ya lo explica otra causa: El fallo está fuera de tu equipo.",
-          "links": [
-            {
-              "fact_id": "F11",
-              "relation": "supports",
-              "strength": "strong",
-              "rule_id": "C19",
-              "explanation": "El DNS configurado no encuentra la página."
-            },
-            {
-              "fact_id": "F12",
-              "relation": "supports",
-              "strength": "strong",
-              "rule_id": "C19",
-              "explanation": "El DNS configurado no encuentra la página."
-            }
-          ]
         }
       ],
       "pending_checks": [
@@ -2826,6 +3335,7 @@ const EJEMPLOS = {
           "F15",
           "F16"
         ],
+        "coverage": "full",
         "severity": "high",
         "severity_reason": "Alto: no hay conexión a internet.",
         "fault_area": "Router o proveedor de internet",
@@ -3326,6 +3836,7 @@ const EJEMPLOS = {
           "F14",
           "F15"
         ],
+        "coverage": "full",
         "severity": "high",
         "severity_reason": "Alto: impide navegar a los programas que usan el proxy.",
         "fault_area": null,
@@ -3790,30 +4301,6 @@ const EJEMPLOS = {
               "explanation": "No se puede salir a internet."
             }
           ]
-        },
-        {
-          "id": "H3",
-          "title": "El servidor DNS no responde",
-          "origin": "rule",
-          "status": "proposed",
-          "confidence": "low",
-          "confidence_reason": "Baja: ya lo explica otra causa: El router no ha dado una dirección IP.",
-          "links": [
-            {
-              "fact_id": "F9",
-              "relation": "supports",
-              "strength": "strong",
-              "rule_id": "C19",
-              "explanation": "El DNS configurado no encuentra la página."
-            },
-            {
-              "fact_id": "F10",
-              "relation": "supports",
-              "strength": "strong",
-              "rule_id": "C19",
-              "explanation": "El DNS configurado no encuentra la página."
-            }
-          ]
         }
       ],
       "pending_checks": [],
@@ -3841,6 +4328,7 @@ const EJEMPLOS = {
           "F12",
           "F13"
         ],
+        "coverage": "full",
         "severity": "high",
         "severity_reason": "Alto: no hay conexión a internet.",
         "fault_area": null,
@@ -3856,6 +4344,598 @@ const EJEMPLOS = {
             "value": "Alto"
           }
         ]
+      }
+    }
+  },
+  "sin_permisos": {
+    "tareas": {
+      "network": "Comprobando router, salida y DNS...",
+      "event": "Leyendo eventos de los servicios de red...",
+      "system": "Revisando los servicios de red..."
+    },
+    "investigacion": {
+      "id": "sin_permisos",
+      "description": "Ejemplo",
+      "incident_type": "connectivity",
+      "status": "completed",
+      "mode": "rules",
+      "source": "simulated",
+      "started_at": "2026-12-28T10:24:00Z",
+      "finished_at": "2026-12-28T10:24:08.900000Z",
+      "runs": [
+        {
+          "id": "R1",
+          "tool": "net.adapters",
+          "agent": "network",
+          "params": {},
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R2",
+          "tool": "net.devices",
+          "agent": "network",
+          "params": {},
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00.500000Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R3",
+          "tool": "net.ip_config",
+          "agent": "network",
+          "params": {},
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:01Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R4",
+          "tool": "net.ping_gateway",
+          "agent": "network",
+          "params": {},
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:01.500000Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R5",
+          "tool": "net.neighbors",
+          "agent": "network",
+          "params": {},
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:02Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R6",
+          "tool": "net.test_tcp",
+          "agent": "network",
+          "params": {
+            "destination": "1.1.1.1"
+          },
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:02.500000Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R7",
+          "tool": "net.test_tcp",
+          "agent": "network",
+          "params": {
+            "destination": "8.8.8.8"
+          },
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:03Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R8",
+          "tool": "net.resolve_dns",
+          "agent": "network",
+          "params": {
+            "name": "www.microsoft.com"
+          },
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:03.500000Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R9",
+          "tool": "net.resolve_dns",
+          "agent": "network",
+          "params": {
+            "name": "www.google.com"
+          },
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:04Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R10",
+          "tool": "net.proxy",
+          "agent": "network",
+          "params": {},
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:04.500000Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R11",
+          "tool": "event.service_errors",
+          "agent": "event",
+          "params": {},
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 500
+        },
+        {
+          "id": "R12",
+          "tool": "service.detail",
+          "agent": "system",
+          "params": {},
+          "status": "denied",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 500
+        }
+      ],
+      "facts": [],
+      "hypotheses": [],
+      "pending_checks": [],
+      "limitations": [
+        {
+          "subject": "Todas las consultas",
+          "reason": "Windows no ha dado permiso para leerlo",
+          "run_id": "R1"
+        }
+      ],
+      "diagnosis": {
+        "level": "ruled_out",
+        "title": "No se ha podido revisar el equipo",
+        "summary": "Ninguna consulta ha dado resultado, así que no se sabe si hay una avería.",
+        "next_steps": [
+          "Cerrar SENTINEL, abrirlo otra vez y repetir el diagnóstico.",
+          "Si el equipo es de una empresa, preguntar a quien lo administra."
+        ],
+        "ruled_out": [],
+        "coverage": "none",
+        "severity": null,
+        "severity_reason": null,
+        "fault_area": null,
+        "hypothesis_ids": [],
+        "detail": null,
+        "proof": null,
+        "metrics": []
+      }
+    }
+  },
+  "sin_respuesta": {
+    "tareas": {
+      "network": "Comprobando router, salida y DNS...",
+      "event": "Leyendo eventos de los servicios de red...",
+      "system": "Revisando los servicios de red..."
+    },
+    "investigacion": {
+      "id": "sin_respuesta",
+      "description": "Ejemplo",
+      "incident_type": "connectivity",
+      "status": "completed",
+      "mode": "rules",
+      "source": "simulated",
+      "started_at": "2026-12-28T10:24:00Z",
+      "finished_at": "2026-12-28T10:24:19.339000Z",
+      "runs": [
+        {
+          "id": "R1",
+          "tool": "net.adapters",
+          "agent": "network",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 700
+        },
+        {
+          "id": "R2",
+          "tool": "net.devices",
+          "agent": "network",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00.700000Z",
+          "duration_ms": 600
+        },
+        {
+          "id": "R3",
+          "tool": "net.ip_config",
+          "agent": "network",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:01.300000Z",
+          "duration_ms": 900
+        },
+        {
+          "id": "R4",
+          "tool": "net.ping_gateway",
+          "agent": "network",
+          "params": {},
+          "status": "timeout",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:02.200000Z",
+          "duration_ms": 3000
+        },
+        {
+          "id": "R5",
+          "tool": "net.neighbors",
+          "agent": "network",
+          "params": {},
+          "status": "timeout",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:05.200000Z",
+          "duration_ms": 3000
+        },
+        {
+          "id": "R6",
+          "tool": "net.test_tcp",
+          "agent": "network",
+          "params": {
+            "destination": "1.1.1.1"
+          },
+          "status": "timeout",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:08.200000Z",
+          "duration_ms": 3000
+        },
+        {
+          "id": "R7",
+          "tool": "net.test_tcp",
+          "agent": "network",
+          "params": {
+            "destination": "8.8.8.8"
+          },
+          "status": "timeout",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:11.200000Z",
+          "duration_ms": 3000
+        },
+        {
+          "id": "R8",
+          "tool": "net.resolve_dns",
+          "agent": "network",
+          "params": {
+            "name": "www.microsoft.com"
+          },
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:14.200000Z",
+          "duration_ms": 418
+        },
+        {
+          "id": "R9",
+          "tool": "net.resolve_dns",
+          "agent": "network",
+          "params": {
+            "name": "www.google.com"
+          },
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:14.618000Z",
+          "duration_ms": 421
+        },
+        {
+          "id": "R10",
+          "tool": "net.proxy",
+          "agent": "network",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:15.039000Z",
+          "duration_ms": 400
+        },
+        {
+          "id": "R11",
+          "tool": "event.service_errors",
+          "agent": "event",
+          "params": {},
+          "status": "empty",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 2400
+        },
+        {
+          "id": "R12",
+          "tool": "service.detail",
+          "agent": "system",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 2100
+        }
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "kind": "net.adapter",
+          "subject": "Wi-Fi",
+          "data": {
+            "state": "connected",
+            "medium": "wifi",
+            "description": "Tarjeta Wi-Fi"
+          },
+          "category": "network",
+          "label": "Adaptador de red",
+          "text": "Wi-Fi conectado",
+          "read_from": "Adaptadores de red",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:00.700000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F2",
+          "kind": "net.adapter",
+          "subject": "Ethernet",
+          "data": {
+            "state": "disconnected",
+            "medium": "cable",
+            "description": "Tarjeta de cable"
+          },
+          "category": "network",
+          "label": "Adaptador de red",
+          "text": "Ethernet sin conexión",
+          "read_from": "Adaptadores de red",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:00.700000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F3",
+          "kind": "net.device",
+          "subject": "Tarjeta Wi-Fi",
+          "data": {
+            "problem": 0
+          },
+          "category": "configuration",
+          "label": "Dispositivo de red",
+          "text": "Tarjeta Wi-Fi: Windows la detecta sin problemas",
+          "read_from": "Dispositivos de Windows",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:01.300000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F4",
+          "kind": "net.device",
+          "subject": "Tarjeta de cable",
+          "data": {
+            "problem": 0
+          },
+          "category": "configuration",
+          "label": "Dispositivo de red",
+          "text": "Tarjeta de cable: Windows la detecta sin problemas",
+          "read_from": "Dispositivos de Windows",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:01.300000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F5",
+          "kind": "net.ip_address",
+          "subject": "Wi-Fi",
+          "data": {
+            "dhcp": true,
+            "addresses": [
+              {
+                "address": "192.168.1.34",
+                "prefix": 24,
+                "automatic": false,
+                "duplicate": false
+              }
+            ],
+            "dns": [
+              "192.168.1.1"
+            ]
+          },
+          "category": "network",
+          "label": "Dirección IP",
+          "text": "Dirección IP: 192.168.1.34",
+          "read_from": "Configuración IP",
+          "relevant": false,
+          "run_id": "R3",
+          "observed_at": "2026-12-28T10:24:02.200000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F6",
+          "kind": "net.gateway",
+          "subject": "Wi-Fi",
+          "data": {
+            "gateways": [
+              "192.168.1.1"
+            ]
+          },
+          "category": "network",
+          "label": "Puerta de enlace",
+          "text": "Puerta de enlace: 192.168.1.1",
+          "read_from": "Configuración IP",
+          "relevant": false,
+          "run_id": "R3",
+          "observed_at": "2026-12-28T10:24:02.200000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F7",
+          "kind": "dns.resolution",
+          "subject": "www.microsoft.com",
+          "data": {
+            "configured": true,
+            "servers": [
+              "192.168.1.1"
+            ],
+            "status": "resolved",
+            "latency_ms": 18,
+            "slow": false
+          },
+          "category": "network",
+          "label": "DNS configurado",
+          "text": "El DNS configurado encuentra www.microsoft.com en 18 ms",
+          "read_from": "Consulta DNS",
+          "relevant": false,
+          "run_id": "R8",
+          "observed_at": "2026-12-28T10:24:14.618000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F8",
+          "kind": "dns.resolution",
+          "subject": "www.google.com",
+          "data": {
+            "configured": true,
+            "servers": [
+              "192.168.1.1"
+            ],
+            "status": "resolved",
+            "latency_ms": 21,
+            "slow": false
+          },
+          "category": "network",
+          "label": "DNS configurado",
+          "text": "El DNS configurado encuentra www.google.com en 21 ms",
+          "read_from": "Consulta DNS",
+          "relevant": false,
+          "run_id": "R9",
+          "observed_at": "2026-12-28T10:24:15.039000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F9",
+          "kind": "net.proxy",
+          "subject": "Equipo",
+          "data": {
+            "enabled": false,
+            "status": null,
+            "automatic": false
+          },
+          "category": "configuration",
+          "label": "Proxy",
+          "text": "No hay ningún proxy",
+          "read_from": "Configuración de proxy",
+          "relevant": false,
+          "run_id": "R10",
+          "observed_at": "2026-12-28T10:24:15.439000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F10",
+          "kind": "event.no_service_errors",
+          "subject": "Servicios de red",
+          "data": {},
+          "category": "event",
+          "label": "Eventos de servicios",
+          "text": "Sin errores recientes en los servicios de red",
+          "read_from": "Eventos de Windows",
+          "relevant": false,
+          "run_id": "R11",
+          "observed_at": "2026-12-28T10:24:02.400000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F11",
+          "kind": "service.all_ok",
+          "subject": "Servicios de red",
+          "data": {
+            "names": [
+              "Dhcp",
+              "Dnscache",
+              "WlanSvc"
+            ]
+          },
+          "category": "configuration",
+          "label": "Servicio de Windows",
+          "text": "Los servicios de red están como deben",
+          "read_from": "Servicios de Windows",
+          "relevant": false,
+          "run_id": "R12",
+          "observed_at": "2026-12-28T10:24:02.100000Z",
+          "occurred_at": null
+        }
+      ],
+      "hypotheses": [],
+      "pending_checks": [],
+      "limitations": [
+        {
+          "subject": "Prueba con el router",
+          "reason": "La consulta ha tardado demasiado",
+          "run_id": "R4"
+        },
+        {
+          "subject": "Equipos vecinos",
+          "reason": "La consulta ha tardado demasiado",
+          "run_id": "R5"
+        },
+        {
+          "subject": "Prueba de conexión",
+          "reason": "La consulta ha tardado demasiado",
+          "run_id": "R6"
+        },
+        {
+          "subject": "El momento del fallo",
+          "reason": "El problema no ocurría durante el análisis.",
+          "run_id": null
+        },
+        {
+          "subject": "La estabilidad de la conexión",
+          "reason": "Haría falta medirla durante más tiempo.",
+          "run_id": null
+        }
+      ],
+      "diagnosis": {
+        "level": "ruled_out",
+        "title": "No se ha encontrado la avería",
+        "summary": "No se ha visto ningún fallo claro, pero no se ha podido mirar todo.",
+        "next_steps": [
+          "Repetir el diagnóstico justo cuando ocurra el problema.",
+          "Apuntar la hora y qué estabas haciendo.",
+          "Probar con cable para comparar con el Wi-Fi."
+        ],
+        "ruled_out": [
+          "F1",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7",
+          "F8",
+          "F9",
+          "F10",
+          "F11"
+        ],
+        "coverage": "partial",
+        "severity": null,
+        "severity_reason": null,
+        "fault_area": null,
+        "hypothesis_ids": [],
+        "detail": null,
+        "proof": null,
+        "metrics": []
       }
     }
   },
@@ -4175,6 +5255,7 @@ const EJEMPLOS = {
           "F8",
           "F9"
         ],
+        "coverage": "full",
         "severity": "moderate",
         "severity_reason": "Moderado: hay conexión, pero es lenta y pierde datos.",
         "fault_area": null,

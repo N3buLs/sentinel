@@ -74,6 +74,9 @@ class Diagnosis(Strict):
     next_steps: list[str] = Field(min_length=1)         # qué puede hacer la persona
     ruled_out: list[str] = Field(default_factory=list)  # hechos que demuestran lo que está bien
 
+    # Cuánto se ha podido mirar. Sin "full" no se puede decir que todo funciona.
+    coverage: Literal["full", "partial", "none"] = "full"
+
     # Niveles 1, 2 y 3: hay un problema
     severity: Severity | None = None
     severity_reason: str | None = None

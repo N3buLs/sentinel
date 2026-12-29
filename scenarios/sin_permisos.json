@@ -1,0 +1,52 @@
+{
+  "incident_type": "connectivity",
+  "agents": {
+    "network": {
+      "task": "Comprobando router, salida y DNS...",
+      "steps": [
+        {"tool": "net.adapters", "duration_ms": 500, "rows": [], "status": "denied"},
+        {"tool": "net.devices", "duration_ms": 500, "rows": [], "status": "denied"},
+        {"tool": "net.ip_config", "duration_ms": 500, "rows": [], "status": "denied"},
+        {"tool": "net.ping_gateway", "duration_ms": 500, "rows": [], "status": "denied"},
+        {"tool": "net.neighbors", "duration_ms": 500, "rows": [], "status": "denied"},
+        {
+          "tool": "net.test_tcp",
+          "duration_ms": 500,
+          "params": {"destination": "1.1.1.1"},
+          "rows": [],
+          "status": "denied"
+        },
+        {
+          "tool": "net.test_tcp",
+          "duration_ms": 500,
+          "params": {"destination": "8.8.8.8"},
+          "rows": [],
+          "status": "denied"
+        },
+        {
+          "tool": "net.resolve_dns",
+          "duration_ms": 500,
+          "params": {"name": "www.microsoft.com"},
+          "rows": [],
+          "status": "denied"
+        },
+        {
+          "tool": "net.resolve_dns",
+          "duration_ms": 500,
+          "params": {"name": "www.google.com"},
+          "rows": [],
+          "status": "denied"
+        },
+        {"tool": "net.proxy", "duration_ms": 500, "rows": [], "status": "denied"}
+      ]
+    },
+    "event": {
+      "task": "Leyendo eventos de los servicios de red...",
+      "steps": [{"tool": "event.service_errors", "duration_ms": 500, "rows": [], "status": "denied"}]
+    },
+    "system": {
+      "task": "Revisando los servicios de red...",
+      "steps": [{"tool": "service.detail", "duration_ms": 500, "rows": [], "status": "denied"}]
+    }
+  }
+}

@@ -167,6 +167,21 @@ def test_denied_and_failed_are_different(run):
     assert not isinstance(error.value, powershell.ScriptDenied)
 
 
+def test_blocked_powershell_is_recognised(run, monkeypatch):
+    # Como en algunas empresas: PowerShell se abre, pero solo funciona a medias.
+    original = powershell.build_command
+    limited = "$ExecutionContext.SessionState.LanguageMode = 'ConstrainedLanguage'\n"
+    monkeypatch.setattr(powershell, "build_command", lambda script: limited + original(script))
+    with pytest.raises(powershell.PowerShellBlocked):
+        run("Get-Date")
+
+
+def test_missing_powershell_is_recognised(run, monkeypatch):
+    monkeypatch.setattr(powershell, "POWERSHELL", "no-existe.exe")
+    with pytest.raises(powershell.PowerShellBlocked):
+        run("Get-Date")
+
+
 def test_a_slow_script_is_closed(run):
     start = time.perf_counter()
     with pytest.raises(TimeoutError):
@@ -205,6 +220,7 @@ def test_facts_point_to_their_run(monkeypatch):
     ("answer", "status"),
     [
         (powershell.ScriptDenied(), "denied"),
+        (powershell.PowerShellBlocked(), "denied"),
         (TimeoutError(), "timeout"),
         (powershell.ScriptError(), "failed"),
         ([ADAPTER | {"extra": 1}], "failed"),  # datos con otra forma
@@ -215,6 +231,11 @@ def test_what_could_not_be_read_is_a_limitation(monkeypatch, answer, status):
     assert result.run.status == status
     assert result.facts == []
     assert result.limitation.run_id == result.run.id
+
+
+def test_blocked_powershell_has_its_own_reason(monkeypatch):
+    result = execute_with(monkeypatch, powershell.PowerShellBlocked())
+    assert "no permite usar PowerShell" in result.limitation.reason
 
 
 def test_numbers_are_not_repeated(monkeypatch):

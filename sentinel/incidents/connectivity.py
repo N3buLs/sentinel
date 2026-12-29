@@ -84,18 +84,23 @@ class NetworkView(View):
         return True
 
     def all_works(self) -> bool:
+        # Si se sale a internet, la tarjeta, la dirección y el router tienen que funcionar,
+        # aunque alguna de esas consultas no haya contestado.
         return bool(
-            self.adapters_in("connected")
-            and self.router_seen
-            and (self.exit_works or self.proxy_works)
+            (self.exit_works or self.proxy_works)
             and self.own_dns_works
             and not self.own_dns_fails
         )
 
     def broken_area(self) -> str | None:
         if self.exit_fails:
-            return "El router o la línea de internet" if self.router_seen else "Tu red de casa"
-        if self.own_dns and not self.own_dns_works:
+            if self.router_seen:
+                return "El router o la línea de internet"
+            # Del router puede no saberse nada: entonces no se descarta ninguno
+            asked = self.pings or self.neighbors
+            return "Tu red de casa" if asked else "Tu red de casa o la línea de internet"
+        # Con un proxy que contesta, las páginas las busca él
+        if self.own_dns and not self.own_dns_works and not self.proxy_works:
             return "El servidor DNS"
         return None
 
@@ -219,6 +224,9 @@ def slow_exit(net: NetworkView) -> Iterator[Signal]:
 # --- Reglas del DNS, la página y el proxy ---
 
 def silent_dns(net: NetworkView) -> Iterator[Signal]:
+    # Sin salida a internet es normal que no conteste: no se le puede culpar.
+    if not net.exit_works:
+        return
     for fact in net.own_dns_fails:
         yield Signal("dns", fact, "strong", "El DNS configurado no encuentra la página.")
     if net.own_dns_fails:
@@ -232,6 +240,8 @@ def dns_is_fine(net: NetworkView) -> Iterator[Signal]:
 
 
 def slow_dns(net: NetworkView) -> Iterator[Signal]:
+    if not net.exit_works:
+        return
     slow = [fact for fact in net.own_dns_works if fact.data["slow"]]
     # Si contesta a unas preguntas y a otras no, también se está quedando atrás.
     if net.own_dns_works:

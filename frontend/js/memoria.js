@@ -100,7 +100,7 @@ function guardarInvestigacion(investigacion) {
     hora: dosCifras(ahora.getHours()) + ':' + dosCifras(ahora.getMinutes()),
     // sin avería tampoco hay gravedad: se enseña la más baja
     gravedad: sinAveria ? 0 : gravedadDe(investigacion),
-    estado: sinAveria ? 2 : 0,
+    estado: SIN_COMPROBAR[diagnosis.coverage] ? 3 : sinAveria ? 2 : 0,
     numero: REGISTROS[0].numero + 1,
     duracion: duracionDe(investigacion),
   });

@@ -12,7 +12,7 @@ from sentinel.runner import Runner
 from sentinel.tools.catalog import CATALOG
 from sentinel.tools.catalog.connection import FIXED_DESTINATIONS
 from sentinel.tools.page import PageError, clean_page
-from sentinel.tools.powershell import ScriptDenied
+from sentinel.tools.powershell import PowerShellBlocked, ScriptDenied
 from sentinel.tools.registry import Registry, ToolRejected
 
 PAGE = "www.ejemplo.com"
@@ -126,6 +126,18 @@ def test_what_windows_denies_is_said(windows):
     result = Investigator().run()
     assert result.status is InvestigationStatus.COMPLETED
     assert "Servicios de Windows" in {item.subject for item in result.limitations}
+
+
+def test_a_blocked_computer_is_explained(windows, monkeypatch):
+    async def blocked(*_):
+        raise PowerShellBlocked()
+
+    monkeypatch.setattr("sentinel.tools.registry.run_script", blocked)
+    result = Investigator().run()
+    assert result.status is InvestigationStatus.COMPLETED
+    assert result.diagnosis.title == "No se ha podido revisar el equipo"
+    limitation, = result.limitations
+    assert "no permite usar PowerShell" in limitation.reason
 
 
 def test_an_unexpected_error_ends_the_investigation(windows):

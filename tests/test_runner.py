@@ -92,6 +92,9 @@ LEVELS = {
     "sin_ip": ResponseLevel.CONFIRMED_CAUSE,
     "proxy": ResponseLevel.CONFIRMED_CAUSE,
     "lenta": ResponseLevel.PROBABLE_CAUSE,
+    "contradictorio": ResponseLevel.FAULT_AREA,
+    "sin_respuesta": ResponseLevel.RULED_OUT,
+    "sin_permisos": ResponseLevel.RULED_OUT,
 }
 BY_HAND = {"wifi", "cpu"}  # sus reglas todavía no existen
 
@@ -115,6 +118,14 @@ def test_scenario_reaches_its_level(name, level):
 def test_the_engine_solves_the_scenarios():
     solved = {name for name in LEVELS if load_scenario(name).diagnosis is None}
     assert solved == set(LEVELS) - BY_HAND
+
+
+@pytest.mark.parametrize("name, coverage", [
+    ("correcto", "full"), ("sin_respuesta", "partial"), ("sin_permisos", "none"),
+])
+def test_level_4_says_how_much_was_checked(name, coverage):
+    investigation = load_scenario(name).investigate("INV-0001", "Prueba", datetime.now(UTC))
+    assert investigation.diagnosis.coverage == coverage
 
 
 def test_scenario_cannot_mix_both_kinds():

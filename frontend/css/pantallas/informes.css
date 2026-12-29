@@ -193,7 +193,8 @@
 .estado-1 {
   background: #ffdc9a;
 }
-.estado-2 {
+.estado-2,
+.estado-3 {
   background: #e6e7ec;
 }
 

@@ -75,9 +75,9 @@ const GRAVEDADES = ['Bajo', 'Moderado', 'Alto', 'Crítico'];
 const ICONOS_GRAVEDAD = ['visto-circulo', 'barras', 'aviso', 'aviso'];
 const COLORES_GRAVEDAD = ['#A8D400', '#C6D800', '#F9A51B', '#EE5A2C'];
 
-/* ---------- Estado de un informe, de 0 a 2 ---------- */
-const ESTADOS = ['Completado', 'Con hallazgos', 'Sin avería'];
-const ICONOS_ESTADO = ['visto-circulo', 'aviso', 'info'];
+/* ---------- Estado de un informe, de 0 a 3 ---------- */
+const ESTADOS = ['Completado', 'Con hallazgos', 'Sin avería', 'Incompleto'];
+const ICONOS_ESTADO = ['visto-circulo', 'aviso', 'info', 'info'];
 
 /* ---------- Los cuatro niveles de respuesta, del más preciso al menos ----------
    clave: cómo lo llama Python. nombre y significado: la escala de Resultado. color: la etiqueta de Inicio.
@@ -114,6 +114,19 @@ const NIVELES = {
     color: '#8A8C92',
     barra: 'Sin avería en este momento',
     subtitulo: 'Análisis completado. No se ha encontrado ninguna avería en lo que se ha comprobado.',
+  },
+};
+
+/* ---------- Nivel 4 cuando no se ha podido mirar todo ----------
+   Con las claves de Python. Entonces no se puede decir que no hay avería */
+const SIN_COMPROBAR = {
+  partial: {
+    barra: 'Análisis incompleto',
+    subtitulo: 'Análisis completado, pero alguna comprobación importante no ha salido bien.',
+  },
+  none: {
+    barra: 'Sin resultados',
+    subtitulo: 'No se ha podido leer nada de este equipo.',
   },
 };
 

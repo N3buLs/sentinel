@@ -41,6 +41,7 @@ const CASOS = {
     ejemplos: [
       'dns', 'wifi', 'proveedor', 'correcto',
       'desactivado', 'sin_ip', 'proxy', 'lenta',
+      'contradictorio', 'sin_respuesta', 'sin_permisos',
     ],
   },
 

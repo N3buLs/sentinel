@@ -56,6 +56,7 @@ function crearHistorial() {
           ['', 'Todos los resultados'],
           ['0', 'Completado'],
           ['2', 'Sin avería'],
+          ['3', 'Incompleto'],
         ]),
         alElegir: filtrarHistorial('resultado'),
       })}
@@ -82,7 +83,7 @@ function filtradosHistorial() {
     (r) =>
       coincide(r, busqueda) &&
       (!periodo || r.hace < +periodo) &&
-      (!resultado || (resultado === '2') === (r.estado === 2)) &&
+      (!resultado || (r.estado >= 2 ? r.estado : 0) === +resultado) &&
       (!gravedad || r.gravedad === +gravedad),
   );
 }
@@ -106,7 +107,7 @@ const menuEntrada = (registro) =>
 
 function crearEntrada(registro, orden) {
   const abierta = registro.numero === estadoHistorial.abierta;
-  const sinAveria = registro.estado === 2;
+  const sinCausa = registro.estado >= 2; // sin avería o incompleto
   return `<div class="entrada ${abierta ? 'abierta' : ''}" style="--orden:${orden}" data-numero="${registro.numero}">
     <div class="entrada-cabecera">
       <button class="entrada-boton" aria-expanded="${abierta}" data-abrir-entrada>
@@ -115,7 +116,7 @@ function crearEntrada(registro, orden) {
         <span class="entrada-icono">${icono(registro.icono)}</span>
         <span class="texto-doble"><b>${escapar(registro.titulo)}</b><small>${escapar(registro.resumen)}</small></span>
         ${etiquetaGravedad(registro.gravedad)}
-        <span class="entrada-estado ${sinAveria ? 'sin-averia' : ''}">${icono(sinAveria ? 'info' : 'visto-circulo')}${sinAveria ? 'Sin avería' : 'Completado'}</span>
+        <span class="entrada-estado ${sinCausa ? 'sin-averia' : ''}">${icono(sinCausa ? 'info' : 'visto-circulo')}${sinCausa ? ESTADOS[registro.estado] : 'Completado'}</span>
         <span class="entrada-evidencias" title="Evidencias">${icono('documento')}${registro.numEvidencias}</span>
       </button>
       ${menuEntrada(registro)}

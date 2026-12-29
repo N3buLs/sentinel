@@ -103,7 +103,9 @@ function crearListas({ facts, limitations, diagnosis }) {
           'Qué no se ha podido comprobar',
           limitations.map(({ subject, reason }) => [subject, reason]),
         );
-  return `<div class="comprobado">${lista('visto', 'Qué funciona bien', bien)}${mal}</div>`;
+  // si no se ha podido comprobar nada, no hay lista de lo que funciona
+  const funciona = bien.length ? lista('visto', 'Qué funciona bien', bien) : '';
+  return `<div class="comprobado">${funciona}${mal}</div>`;
 }
 
 /* ---------- Evidencias técnicas: cada una se abre para ver de dónde sale ---------- */
@@ -155,7 +157,7 @@ function mostrarResultado(id) {
   const { investigacion } = diagnosticoAbierto;
   const { runs, facts, diagnosis } = investigacion;
   const numero = nivelDe(investigacion);
-  const nivel = NIVELES[numero];
+  const nivel = { ...NIVELES[numero], ...SIN_COMPROBAR[diagnosis.coverage] };
   const numAgentes = new Set(runs.map((consulta) => consulta.agent)).size;
 
   $('#subtitulo').textContent = nivel.subtitulo;

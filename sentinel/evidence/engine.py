@@ -58,6 +58,9 @@ def conclude(
 
     candidates = _weigh(incident, view, runs)
     main = _choose(candidates)
+    area = view.broken_area()
+    if main and area and not main[0].cause.stops:
+        main = []  # si algo está cortado, que otra parte vaya lenta no lo explica
     candidates = _explain_the_rest(candidates, main)
 
     facts = _mark_relevant(facts, main)
@@ -66,14 +69,14 @@ def conclude(
     if main:
         diagnosis = _diagnose_cause(view, main, good)
         extra = [c.cause.unknown for c in main if c.cause.unknown]
-    elif area := view.broken_area():
+    elif area:
         diagnosis = _diagnose_area(area, good)
         extra = [Limitation(subject="El motivo", reason="Los datos no apuntan a una sola causa.")]
     else:
         diagnosis = _diagnose_works(incident, view, good)
         # Si queda algo raro que ninguna causa explica, no se esconde.
         strange = [Limitation(subject=f.label, reason=f.text) for f in facts if f.relevant]
-        extra = [*strange, *incident.works_unknown]
+        extra = [*strange, *incident.works_unknown] if facts else []
 
     return Conclusion(
         facts=facts,
@@ -84,8 +87,18 @@ def conclude(
             for c in main
             if c.hypothesis.status is not HypothesisStatus.CONFIRMED
         ],
-        limitations=[*limitations, *extra],
+        limitations=_merge([*limitations, *extra], nothing_read=not facts),
     )
+
+
+def _merge(limitations: list[Limitation], nothing_read: bool) -> list[Limitation]:
+    """Quita las repetidas: la misma prueba puede fallar con varios destinos."""
+    unique = list({(item.subject, item.reason): item for item in reversed(limitations)}.values())
+    unique.reverse()
+    # Si no se ha podido leer nada y siempre por lo mismo, basta con decirlo una vez.
+    if nothing_read and len({item.reason for item in unique}) == 1:
+        return [unique[0].model_copy(update={"subject": "Todas las consultas"})]
+    return unique
 
 
 # --- 1. Aplicar las reglas y valorar cada causa ---
@@ -178,6 +191,13 @@ def _mark_relevant(facts: list[Fact], main: list[_Candidate]) -> list[Fact]:
 
 # --- 3. Escribir el diagnóstico ---
 
+def _area_title(area: str) -> str:
+    # "El router" pasa a "el router", pero "Windows" se queda igual.
+    if not area.startswith("Windows"):
+        area = area[0].lower() + area[1:]
+    return f"El fallo parece estar en {area}"
+
+
 def _diagnose_cause(view: View, main: list[_Candidate], good: list[str]) -> Diagnosis:
     """Niveles 1, 2 y 3: hay una causa, o al menos se sabe dónde está."""
     cause, status = main[0].cause, main[0].hypothesis.status
@@ -193,7 +213,7 @@ def _diagnose_cause(view: View, main: list[_Candidate], good: list[str]) -> Diag
     if cause.only_area or status is HypothesisStatus.PROPOSED:
         return Diagnosis(
             level=ResponseLevel.FAULT_AREA,
-            title=cause.title if cause.only_area else f"El fallo parece estar en: {cause.area}",
+            title=cause.title if cause.only_area else _area_title(cause.area),
             summary=cause.summary,
             fault_area=cause.area,
             **common,
@@ -223,7 +243,7 @@ def _diagnose_area(area: str, good: list[str]) -> Diagnosis:
     """Nivel 3 sin causa: algo falla, pero las pruebas se contradicen."""
     return Diagnosis(
         level=ResponseLevel.FAULT_AREA,
-        title=f"El fallo parece estar en: {area}",
+        title=_area_title(area),
         summary="Se sabe qué parte falla, pero las comprobaciones no apuntan a una sola causa.",
         severity=Severity.HIGH,
         severity_reason="Alto: una parte de la conexión no funciona.",
@@ -237,16 +257,28 @@ def _diagnose_area(area: str, good: list[str]) -> Diagnosis:
 
 
 def _diagnose_works(incident: Incident, view: View, good: list[str]) -> Diagnosis:
-    """Nivel 4. Solo se dice que todo funciona si se ha podido comprobar todo."""
-    if view.all_works():
+    """Nivel 4. Solo se dice que todo funciona si se ha comprobado lo necesario."""
+    steps = list(incident.works_steps)
+    if not view.facts:
+        coverage = "none"
+        title = "No se ha podido revisar el equipo"
+        summary = "Ninguna consulta ha dado resultado, así que no se sabe si hay una avería."
+        steps = [
+            "Cerrar SENTINEL, abrirlo otra vez y repetir el diagnóstico.",
+            "Si el equipo es de una empresa, preguntar a quien lo administra.",
+        ]
+    elif view.all_works():
+        coverage = "full"
         title, summary = incident.works_title, incident.works_summary
     else:
+        coverage = "partial"
         title = "No se ha encontrado la avería"
-        summary = "Lo que se ha podido comprobar está bien, pero no se ha podido mirar todo."
+        summary = "No se ha visto ningún fallo claro, pero no se ha podido mirar todo."
     return Diagnosis(
         level=ResponseLevel.RULED_OUT,
+        coverage=coverage,
         title=title,
         summary=summary,
-        next_steps=list(incident.works_steps),
+        next_steps=steps,
         ruled_out=good,
     )
