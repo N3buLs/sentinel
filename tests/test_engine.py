@@ -123,7 +123,7 @@ def run_tools(answers, limitations):
         )
         runs.append(run)
         facts += make_facts(
-            spec, [spec.row.model_validate(row) for row in rows], run.id, NOW, numbers
+            spec, [spec.row.model_validate(row) for row in rows], run, NOW, numbers
         )
     result = conclude(IncidentType.CONNECTIVITY, runs, facts, list(limitations))
     # Al crear la investigación, los modelos comprueban que todo encaja y está demostrado.

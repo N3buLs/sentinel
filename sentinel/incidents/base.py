@@ -46,7 +46,7 @@ class View(ABC):
         """La primera parte que falla, para cuando no se conoce la causa."""
 
 
-# --- El plan de un agente ---
+# --- El plan: lo que se encarga a cada agente ---
 
 @dataclass(frozen=True)
 class Step:
@@ -60,11 +60,25 @@ class Step:
 
 
 @dataclass(frozen=True)
-class Work:
-    """El trabajo de un agente, por turnos. Las consultas de un turno se hacen a la vez."""
+class AgentTask:
+    """Un encargo a un agente, por turnos. Las consultas de un turno se hacen a la vez."""
 
-    task: str  # lo que dice la pantalla mientras trabaja
+    agent: str
+    goal: str  # lo que dice la pantalla mientras trabaja
     turns: tuple[tuple[Step, ...], ...]
+    reason: str | None = None  # por qué se le vuelve a llamar. Vacío en la primera ronda
+
+    @property
+    def requests(self) -> list[Request]:
+        return [step.request for turn in self.turns for step in turn]
+
+
+@dataclass(frozen=True)
+class Plan:
+    """Qué se encarga al empezar y qué más se pide según lo que se va encontrando."""
+
+    first: Callable[[str | None], list[AgentTask]]  # recibe la página de la persona
+    more: Callable[[Any], list[AgentTask]]          # recibe todo lo encontrado
 
 
 # --- Señales y reglas ---

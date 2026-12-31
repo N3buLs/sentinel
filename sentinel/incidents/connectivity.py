@@ -66,6 +66,25 @@ class NetworkView(View):
         )
         return bool(self.no_gateway or no_adapter) and not self.router_seen
 
+    # Servicios de Windows
+    @property
+    def failing_services(self) -> list[Fact]:
+        """Los servicios parados que explican la avería: falla lo que depende de ellos."""
+        affected = {
+            "WlanSvc": not self.adapters_in("connected")
+            and any(fact.data["medium"] == "wifi" for fact in self.adapters_in("disconnected")),
+            "Dhcp": any(not usable_addresses(fact) for fact in self.addresses),
+            "Dnscache": bool(self.exit_works and self.own_dns_fails),
+            "nsi": self.exit_fails,
+        }
+        return [fact for fact in self.stopped_services if affected.get(fact.subject)]
+
+    @property
+    def service_errors(self) -> list[Fact]:
+        """Los errores que ha apuntado Windows de esos servicios, no de otros."""
+        names = {fact.subject for fact in self.failing_services}
+        return [fact for fact in self.of("event.service_error") if fact.subject in names]
+
     # Router: muchos no contestan al ping, así que también vale verlo en la red
     @property
     def router_seen(self) -> list[Fact]:
@@ -122,21 +141,10 @@ class NetworkView(View):
 # --- Reglas del equipo: servicios, tarjeta y dirección IP ---
 
 def stopped_service(net: NetworkView) -> Iterator[Signal]:
-    # Un servicio parado solo importa si falla lo que depende de él.
-    affected = {
-        "WlanSvc": not net.adapters_in("connected")
-        and any(fact.data["medium"] == "wifi" for fact in net.adapters_in("disconnected")),
-        "Dhcp": any(not usable_addresses(fact) for fact in net.addresses),
-        "Dnscache": bool(net.exit_works and net.own_dns_fails),
-        "nsi": net.exit_fails,
-    }
-    stopped = [fact for fact in net.stopped_services if affected.get(fact.subject)]
-    for fact in stopped:
+    for fact in net.failing_services:
         yield Signal("service", fact, "strong", "Hace falta para tener red y no funciona.")
-    names = {fact.subject for fact in stopped}
-    for fact in net.of("event.service_error"):
-        if fact.subject in names:
-            yield Signal("service", fact, "medium", "Windows ha apuntado un error de ese servicio.")
+    for fact in net.service_errors:
+        yield Signal("service", fact, "medium", "Windows ha apuntado un error de ese servicio.")
 
 
 def no_adapter(net: NetworkView) -> Iterator[Signal]:

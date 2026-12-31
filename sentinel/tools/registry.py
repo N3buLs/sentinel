@@ -44,18 +44,22 @@ class ToolResult:
 
 
 def make_facts(
-    spec: ToolSpec, rows: list[Any], run_id: str, observed_at: datetime, numbers: Iterator[int]
+    spec: ToolSpec, rows: list[Any], run: ToolRun, observed_at: datetime, numbers: Iterator[int]
 ) -> list[Fact]:
     """Convierte los resultados de una consulta en hechos. Lo usan también los escenarios."""
+    if spec.nothing and not rows:
+        contents = [spec.nothing(spec.params.model_validate(run.params))]
+    else:
+        contents = spec.read(rows)
     return [
         Fact(
             id=f"F{next(numbers)}",
-            run_id=run_id,
+            run_id=run.id,
             observed_at=observed_at,
             read_from=spec.label,
             **content,
         )
-        for content in spec.read(rows)
+        for content in contents
     ]
 
 
@@ -120,7 +124,7 @@ class Registry:
             return ToolResult(run, limitation=make_limitation(spec, run, reason))
 
         # 3. Convertir en hechos. Con una lista vacía también puede haber alguno
-        return ToolResult(run, make_facts(spec, rows, run.id, datetime.now(UTC), self._fact_numbers))
+        return ToolResult(run, make_facts(spec, rows, run, datetime.now(UTC), self._fact_numbers))
 
     def _check(
         self, tool: str, agent: str, params: dict[str, Any]

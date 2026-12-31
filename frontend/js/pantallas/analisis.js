@@ -36,6 +36,7 @@ function aplicarEvento({ type, agent, data }) {
     agente.estado = 'trabajando';
     agente.tarea = data.task;
     avance.fase = 1;
+    if (data.reason) apuntarOtraRonda(agente, data);
   } else if (type === 'tool.finished') agente.consultas++;
   else if (type === 'tool.skipped') {
     agente.consultas++; // también es un paso resuelto
@@ -47,6 +48,12 @@ function aplicarEvento({ type, agent, data }) {
   } else if (type === 'agent.finished') agente.estado = 'terminado';
   else if (type === 'investigation.phase')
     avance.fase = FASES.findIndex(({ clave }) => clave === data.phase);
+}
+
+// El Orchestrator vuelve a llamar a un agente por lo que ha encontrado otro
+function apuntarOtraRonda(agente, { reason, tools }) {
+  agente.totalConsultas += tools;
+  agente.registro.push({ clase: 'ronda', texto: `Otra ronda: ${reason}` });
 }
 
 // La misma consulta puede omitirse varias veces por lo mismo: se dice una sola vez
@@ -62,7 +69,9 @@ function porcentajeTotal(terminado) {
   if (terminado) return 100;
   const hechos = sumar('consultas') + Math.max(0, avance.fase - 2);
   const total = sumar('totalConsultas') + FASES_FINALES;
-  return Math.round((100 * hechos) / total);
+  // otra ronda añade trabajo, pero la barra general no retrocede
+  avance.porcentaje = Math.max(avance.porcentaje, Math.round((100 * hechos) / total));
+  return avance.porcentaje;
 }
 
 /* ---------- 3. Crear la pantalla ----------
@@ -122,7 +131,7 @@ function crearAgentes() {
 }
 
 function prepararPantallaAnalisis() {
-  avance = { agentes: [], fase: 0 };
+  avance = { agentes: [], fase: 0, porcentaje: 0 };
   avisarMotores({ objetivo: 0, reiniciar: true });
 
   $('#fases').innerHTML = FASES.map(

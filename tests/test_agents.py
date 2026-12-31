@@ -6,14 +6,15 @@ avería se investiga dos veces, decidiendo y sin omitir nada, y se comparan.
 
 import asyncio
 import random
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from itertools import count
+from typing import Any
 
 import pytest
 from test_engine import FIRES, HEALTHY, OFFLINE, OPTIONS
 
-from sentinel.agents import Agent, Budget, RulePlanner
+from sentinel.agents import Budget, Orchestrator
 from sentinel.domain import IncidentType, Source, ToolRun, ToolStatus
 from sentinel.events import EventType
 from sentinel.evidence import conclude
@@ -31,7 +32,10 @@ CONNECTIVITY = IncidentType.CONNECTIVITY
 # --- Un registro inventado: contesta sin tocar el equipo ---
 
 class FakeRegistry:
-    """answers: lo que contesta cada herramienta. None es que no se ha podido leer."""
+    """answers: lo que contesta cada herramienta. None es que no se ha podido leer.
+
+    "week" es lo que hay al buscar errores de servicios más atrás.
+    """
 
     def __init__(self, answers):
         self.answers = answers
@@ -50,9 +54,11 @@ class FakeRegistry:
         if rows is None:
             return ToolResult(run, limitation=make_limitation(spec, run))
         rows = [spec.row.model_validate(row) for row in rows]
-        return ToolResult(run, make_facts(spec, rows, run.id, NOW, self._numbers))
+        return ToolResult(run, make_facts(spec, rows, run, NOW, self._numbers))
 
     def _rows(self, tool, params):
+        if tool == "event.service_errors" and params:
+            return [r for r in self.answers.get("week", []) if r["service"] in params["names"]]
         rows = self.answers.get(tool)
         if rows is None or not params:
             return rows
@@ -75,26 +81,32 @@ def loop():
         yield
 
 
+@dataclass
+class Investigated:
+    result: Any
+    asked: list   # (herramienta, datos) de cada consulta hecha
+    events: list  # (tipo, datos) de cada aviso
+
+    def __iter__(self):
+        return iter((self.result, self.asked, self.events))
+
+
 def investigate(answers, page=None, skip=True, budget=None):
     """Una investigación entera. Con skip=False se consulta todo, sin decidir."""
-    registry, events, found = FakeRegistry(answers), [], []
-    budget = budget or Budget()
-
-    async def run():
-        for name, work in PLANS[CONNECTIVITY](page).items():
-            if not skip:
-                turns = tuple(tuple(Step(step.request) for step in turn) for turn in work.turns)
-                work = replace(work, turns=turns)
-            planner = RulePlanner(work, INCIDENTS[CONNECTIVITY].view)
-            report = lambda type, agent, **data: events.append((type, data))
-            found.append(await Agent(name, planner, registry, budget, report).run())
-
-    LOOP.run(run())
-    joined = [
-        [item for result in found for item in getattr(result, part)]
-        for part in ("runs", "facts", "limitations")
-    ]
-    return conclude(CONNECTIVITY, *joined), registry.asked, events
+    registry, events, plan = FakeRegistry(answers), [], PLANS[CONNECTIVITY]
+    tasks = plan.first(page)
+    if not skip:
+        tasks = [
+            replace(task, turns=tuple(tuple(Step(s.request) for s in turn) for turn in task.turns))
+            for task in tasks
+        ]
+    orchestrator = Orchestrator(
+        tasks, plan, INCIDENTS[CONNECTIVITY].view, registry, budget or Budget(),
+        lambda type, agent, **data: events.append((type, data)),
+    )
+    found = LOOP.run(orchestrator.run())
+    result = conclude(CONNECTIVITY, found.runs, found.facts, found.limitations)
+    return Investigated(result, registry.asked, events)
 
 
 def tools(asked):
@@ -138,6 +150,10 @@ def test_every_cause_is_still_found(rule, level, start, changes):
     same_answer(base | changes)
 
 
+def old_error(service):
+    return {"service": service, "event": 7000, "time": NOW}
+
+
 def test_many_combinations_end_the_same():
     chance = random.Random(41)
     page_tcp = [None, *({"destination": PAGE, "status": s, "ms": 20} for s in ("connected", "timeout"))]
@@ -149,6 +165,7 @@ def test_many_combinations_end_the_same():
     saved = 0
     for _ in range(3000):
         answers = {tool: chance.choice(options) for tool, options in OPTIONS.items()}
+        answers["week"] = chance.choice([[], [old_error("Dhcp")], [old_error("WlanSvc")]])
         # Los scripts sacan el router de Windows: si no hay ninguno, no devuelven nada.
         configured = answers["net.ip_config"]
         if configured is not None and not any(row["gateways"] for row in configured):
@@ -232,6 +249,5 @@ def test_the_limit_of_time_stops_the_agents():
 
 
 def test_the_whole_plan_fits_in_the_limit():
-    plan = PLANS[CONNECTIVITY](PAGE)
     budget = Budget()
-    assert all(budget.take() for work in plan.values() for turn in work.turns for _ in turn)
+    assert all(budget.take() for task in PLANS[CONNECTIVITY].first(PAGE) for _ in task.requests)

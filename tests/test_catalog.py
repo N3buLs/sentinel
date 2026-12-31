@@ -49,7 +49,14 @@ def test_repeated_service_errors_are_one_fact():
     fact, = read("event.service_errors", later, error)
     assert fact["data"] == {"event": 7000, "count": 2}
     assert fact["occurred_at"].minute == 5  # la última vez
-    assert read("event.service_errors")[0]["kind"] == "event.no_service_errors"
+
+
+def test_no_service_errors_says_what_was_asked():
+    spec = CATALOG["event.service_errors"]
+    usual = spec.nothing(spec.params())
+    assert usual["text"] == "Sin errores recientes en los servicios de red"
+    further = spec.nothing(spec.params(names=("Dhcp",), hours=168))
+    assert further["text"] == "Dhcp: sin errores en los últimos 7 días"
 
 
 # --- La conexión ---

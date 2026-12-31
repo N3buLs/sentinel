@@ -253,3 +253,9 @@
   content: '– ';
   color: inherit;
 }
+.registro li.ronda {
+  font-weight: 700;
+}
+.registro li.ronda::before {
+  content: '↻ ';
+}

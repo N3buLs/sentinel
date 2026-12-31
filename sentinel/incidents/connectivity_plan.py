@@ -4,12 +4,21 @@ Una consulta solo se omite si con lo que ya se sabe no puede cambiar el diagnós
 Si algo no se ha podido leer, no se da por sabido: se sigue consultando.
 """
 
-from .base import Request, Step, Work
+from .base import AgentTask, Plan, Request, Step
 from .connectivity import NetworkView
 
 # Dos de cada, para no culpar a la conexión si el que falla es uno de ellos.
 SERVERS = ("1.1.1.1", "8.8.8.8")
 NAMES = ("www.microsoft.com", "www.google.com")
+
+# Cómo se nombran los servicios que pueden dejar sin conexión.
+SERVICES = {
+    "WlanSvc": "el servicio del wifi",
+    "Dhcp": "el servicio que da la dirección IP",
+    "Dnscache": "el servicio de DNS",
+    "nsi": "el servicio de interfaz de red",
+}
+WEEK_HOURS = 7 * 24
 
 
 # --- Cuándo se omite una consulta. Devuelven el motivo, o None si hay que hacerla ---
@@ -44,9 +53,9 @@ def exit_not_tested(net: NetworkView) -> bool:
     return net.cut_off and not net.exits
 
 
-# --- El plan ---
+# --- La primera ronda ---
 
-def plan_connectivity(page: str | None) -> dict[str, Work]:
+def first_round(page: str | None) -> list[AgentTask]:
     """El trabajo de cada agente. page es la página que ha escrito la persona, si la hay."""
     network = [
         # El equipo
@@ -77,11 +86,40 @@ def plan_connectivity(page: str | None) -> dict[str, Work]:
                 Request("net.test_tcp", {"destination": page}),
             )
         ))
-    return {
-        "network": Work("Comprobando router, salida y DNS...", tuple(network)),
-        "event": Work(
+    return [
+        AgentTask("network", "Comprobando router, salida y DNS...", tuple(network)),
+        AgentTask(
+            "event",
             "Leyendo eventos de los servicios de red...",
             ((Step(Request("event.service_errors")),),),
         ),
-        "system": Work("Revisando los servicios de red...", ((Step(Request("service.detail")),),)),
-    }
+        AgentTask(
+            "system", "Revisando los servicios de red...", ((Step(Request("service.detail")),),)
+        ),
+    ]
+
+
+# --- Las rondas siguientes: lo que encuentra un agente da trabajo a otro ---
+
+def more_rounds(net: NetworkView) -> list[AgentTask]:
+    # Sistema ve un servicio parado que explica la avería y Eventos no ha visto su error en el
+    # último día. Pudo fallar antes, y ese error es lo que confirma la causa.
+    # Si los eventos no se pudieron leer, tampoco se podrá ahora.
+    events_read = net.of("event.no_service_errors") or net.of("event.service_error")
+    explained = {fact.subject for fact in net.service_errors}
+    stopped = [fact.subject for fact in net.failing_services if fact.subject not in explained]
+    if not events_read or not stopped:
+        return []
+    names = " y ".join(SERVICES[name] for name in stopped)
+    return [AgentTask(
+        "event",
+        "Buscando errores de los últimos 7 días...",
+        (tuple(
+            Step(Request("event.service_errors", {"names": [name], "hours": WEEK_HOURS}))
+            for name in stopped
+        ),),
+        reason=f"{names} {'está parado' if len(stopped) == 1 else 'están parados'}",
+    )]
+
+
+CONNECTIVITY_PLAN = Plan(first=first_round, more=more_rounds)

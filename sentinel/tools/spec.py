@@ -22,5 +22,7 @@ class ToolSpec:
     # Convierte los resultados en hechos. El id, la consulta y la fecha los pone el registro.
     read: Callable[[list[Any]], list[dict[str, Any]]]
     params: type[Strict] = NoParams
+    # El hecho que da no encontrar nada, si su texto depende de lo que se ha preguntado.
+    nothing: Callable[[Any], dict[str, Any]] | None = None
     # El dato que dice con quién se contacta fuera de casa, si contacta con alguien.
     target: str | None = None

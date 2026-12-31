@@ -106,7 +106,7 @@ class Scenario(Strict):
                 else:
                     spec = CATALOG[step.tool]
                     rows = [spec.row.model_validate(row) for row in step.rows]
-                    facts += make_facts(spec, rows, run.id, now, numbers)
+                    facts += make_facts(spec, rows, run, now, numbers)
             finished_at = max(finished_at, now)
 
         if self.diagnosis:

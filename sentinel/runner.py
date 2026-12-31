@@ -74,20 +74,11 @@ class _Run:
     async def _investigate(self) -> Investigation:
         # La página necesita saber cuántas consultas hay para calcular el progreso.
         self.log.add(EventType.INVESTIGATION_STARTED, tools=self._job.totals)
-        # Los agentes trabajan a la vez. Si uno falla, se paran los demás.
-        async with asyncio.TaskGroup() as group:
-            for agent, task in self._job.tasks.items():
-                group.create_task(self._run_agent(agent, task))
-
+        await self._job.investigate(self.log.add)
         for phase in FINAL_PHASES:
             self.log.add(EventType.INVESTIGATION_PHASE, phase=phase)
             await asyncio.sleep(self._job.phase_seconds)
         return self._job.finish(datetime.now(UTC))
-
-    async def _run_agent(self, agent: str, task: str) -> None:
-        self.log.add(EventType.AGENT_STARTED, agent, task=task)
-        await self._job.run_agent(agent, self.log.add)
-        self.log.add(EventType.AGENT_FINISHED, agent)
 
 
 # --- Todas las investigaciones ---

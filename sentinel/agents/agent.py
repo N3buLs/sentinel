@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 from ..domain import Fact, Limitation, ToolRun
 from ..events import EventType
-from ..incidents.base import Request
+from ..incidents.base import AgentTask, Request
 from ..tools.catalog import CATALOG
 from ..tools.registry import Registry
 from .planner import RulePlanner
@@ -55,15 +55,22 @@ class AgentResult:
 
 class Agent:
     def __init__(
-        self, name: str, planner: RulePlanner, registry: Registry, budget: Budget, report: Report
+        self,
+        task: AgentTask,
+        planner: RulePlanner,
+        registry: Registry,
+        budget: Budget,
+        report: Report,
     ) -> None:
-        self._name = name
+        self._task = task
+        self._name = task.agent
         self._planner = planner
         self._registry = registry
         self._budget = budget
         self._report = report
 
     async def run(self) -> AgentResult:
+        self._start()
         result = AgentResult()
         while decision := self._planner.decide(result.facts):
             for request, reason in decision.skip:
@@ -77,7 +84,15 @@ class Agent:
                         # No es que sobre: ha quedado sin mirar, y eso se dice en el resultado.
                         label = self._skip(request, "sin mirar, se ha llegado al límite")
                         result.limitations.append(Limitation(subject=label, reason=Budget.REASON))
+        self._report(EventType.AGENT_FINISHED, self._name)
         return result
+
+    def _start(self) -> None:
+        # En otra ronda se dice por qué se le vuelve a llamar y cuánto trabajo se añade.
+        again = {}
+        if self._task.reason:
+            again = {"reason": self._task.reason, "tools": len(self._task.requests)}
+        self._report(EventType.AGENT_STARTED, self._name, task=self._task.goal, **again)
 
     async def _execute(self, request: Request, result: AgentResult) -> None:
         self._report(EventType.TOOL_STARTED, self._name, tool=request.tool)

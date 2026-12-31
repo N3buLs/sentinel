@@ -8,7 +8,7 @@ import asyncio
 from abc import ABC, abstractmethod
 from datetime import datetime
 
-from .agents import Agent, AgentResult, Budget, Report, RulePlanner, report_result
+from .agents import AgentResult, Budget, Orchestrator, Report, report_result
 from .domain import (
     AnalysisMode,
     IncidentType,
@@ -30,8 +30,7 @@ class Job(ABC):
 
     source: Source
     phase_seconds: float
-    tasks: dict[str, str]    # lo que dice la pantalla de cada agente mientras trabaja
-    totals: dict[str, int]   # cuántas consultas puede hacer, para el progreso
+    totals: dict[str, int]   # cuántas consultas puede hacer cada agente, para el progreso
 
     def __init__(self, id: str, description: str, incident_type: IncidentType,
                  started_at: datetime) -> None:
@@ -41,8 +40,8 @@ class Job(ABC):
         self.started_at = started_at
 
     @abstractmethod
-    async def run_agent(self, agent: str, report: Report) -> None:
-        """Hace las consultas de un agente y avisa de cada una."""
+    async def investigate(self, report: Report) -> None:
+        """Pone a trabajar a los agentes y avisa de todo lo que hacen."""
 
     @abstractmethod
     def finish(self, finished_at: datetime) -> Investigation:
@@ -75,19 +74,20 @@ class RealJob(Job):
     def __init__(self, id: str, description: str, incident_type: IncidentType,
                  started_at: datetime, page: str | None) -> None:
         super().__init__(id, description, incident_type, started_at)
-        self._plan = PLANS[incident_type](page)
+        self._tasks = PLANS[incident_type].first(page)
         self._registry = Registry(page=page)
-        self._budget = Budget()
         self._found = AgentResult()  # lo de todos los agentes, junto
-        self.tasks = {agent: work.task for agent, work in self._plan.items()}
-        self.totals = {agent: sum(map(len, work.turns)) for agent, work in self._plan.items()}
+        self.totals = {task.agent: len(task.requests) for task in self._tasks}
 
-    async def run_agent(self, agent: str, report: Report) -> None:
-        planner = RulePlanner(self._plan[agent], INCIDENTS[self.incident_type].view)
-        result = await Agent(agent, planner, self._registry, self._budget, report).run()
-        self._found.runs.extend(result.runs)
-        self._found.facts.extend(result.facts)
-        self._found.limitations.extend(result.limitations)
+    async def investigate(self, report: Report) -> None:
+        self._found = await Orchestrator(
+            self._tasks,
+            PLANS[self.incident_type],
+            INCIDENTS[self.incident_type].view,
+            self._registry,
+            Budget(),
+            report,
+        ).run()
 
     def finish(self, finished_at: datetime) -> Investigation:
         found = self._found
@@ -122,10 +122,17 @@ class SimulatedJob(Job):
         super().__init__(id, description, scenario.incident_type, started_at)
         self.phase_seconds = SIMULATED_PHASE_SECONDS
         self._result = scenario.investigate(id, description, started_at)
-        self.tasks = {agent: plan.task for agent, plan in scenario.agents.items()}
+        self._tasks = {agent: plan.task for agent, plan in scenario.agents.items()}
         self.totals = {agent: len(plan.steps) for agent, plan in scenario.agents.items()}
 
-    async def run_agent(self, agent: str, report: Report) -> None:
+    async def investigate(self, report: Report) -> None:
+        # Los agentes trabajan a la vez, como los de verdad.
+        async with asyncio.TaskGroup() as group:
+            for agent in self._tasks:
+                group.create_task(self._run_agent(agent, report))
+
+    async def _run_agent(self, agent: str, report: Report) -> None:
+        report(EventType.AGENT_STARTED, agent, task=self._tasks[agent])
         for run in self._result.runs:
             if run.agent != agent:
                 continue
@@ -133,6 +140,7 @@ class SimulatedJob(Job):
             await asyncio.sleep(run.duration_ms / 1000)
             facts = [fact for fact in self._result.facts if fact.run_id == run.id]
             report_result(report, run, facts)
+        report(EventType.AGENT_FINISHED, agent)
 
     def finish(self, finished_at: datetime) -> Investigation:
         return self._result.model_copy(update={"finished_at": finished_at})

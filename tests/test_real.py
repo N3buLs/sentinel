@@ -178,11 +178,11 @@ def test_cancel_stops_the_running_tools(windows):
 
 def test_every_agent_can_do_its_plan():
     for plan in PLANS.values():
-        for agent, work in plan(PAGE).items():
-            for step in (step for turn in work.turns for step in turn):
-                spec = CATALOG[step.request.tool]
-                assert agent in spec.allowed_agents
-                spec.params.model_validate(step.request.params)
+        for task in plan.first(PAGE):
+            for request in task.requests:
+                spec = CATALOG[request.tool]
+                assert task.agent in spec.allowed_agents
+                spec.params.model_validate(request.params)
 
 
 def test_only_known_destinations_are_contacted(windows):

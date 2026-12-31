@@ -52,7 +52,7 @@ CAUSES = {
             "Si continúa, buscar actualizaciones de Windows.",
         ),
         pending="ver si vuelve la conexión al reiniciar el equipo.",
-        confirmed_by=lambda net: bool(net.stopped_services and net.of("event.service_error")),
+        confirmed_by=lambda net: bool(net.service_errors),
         proof="Windows ha apuntado el error del servicio.",
         unknown=Limitation(
             subject="El motivo del fallo", reason="No se sabe por qué se ha parado el servicio."

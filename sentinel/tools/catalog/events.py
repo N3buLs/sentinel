@@ -23,20 +23,17 @@ class ServiceErrorRow(Strict):
     time: AwareDatetime
 
 
-def read_service_errors(rows: list[ServiceErrorRow]) -> list[dict[str, Any]]:
-    common = {"kind": "event.service_error", "category": "event", "label": "Eventos de servicios"}
-    if not rows:
-        return [common | {
-            "kind": "event.no_service_errors", "subject": "Servicios de red", "data": {},
-            "text": "Sin errores recientes en los servicios de red",
-        }]
+COMMON = {"category": "event", "label": "Eventos de servicios"}
 
+
+def read_service_errors(rows: list[ServiceErrorRow]) -> list[dict[str, Any]]:
     # Muchos avisos iguales del mismo servicio cuentan como uno que se repite.
     groups: dict[tuple[str, int], list[ServiceErrorRow]] = defaultdict(list)
     for row in rows:
         groups[row.service, row.event].append(row)
     return [
-        common | {
+        COMMON | {
+            "kind": "event.service_error",
             "subject": service,
             "data": {"event": event, "count": len(group)},
             "text": f"{service} ha fallado {len(group)} {'vez' if len(group) == 1 else 'veces'}",
@@ -45,6 +42,17 @@ def read_service_errors(rows: list[ServiceErrorRow]) -> list[dict[str, Any]]:
         }
         for (service, event), group in groups.items()
     ]
+
+
+def no_service_errors(params: ServiceErrorsParams) -> dict[str, Any]:
+    if params.names == NETWORK_SERVICES:
+        subject, text = "Servicios de red", "Sin errores recientes en los servicios de red"
+    else:
+        subject = ", ".join(params.names)
+        text = f"{subject}: sin errores en los últimos {params.hours // 24} días"
+    return COMMON | {
+        "kind": "event.no_service_errors", "subject": subject, "data": {}, "text": text,
+    }
 
 
 SERVICE_ERRORS = ToolSpec(
@@ -56,4 +64,5 @@ SERVICE_ERRORS = ToolSpec(
     params=ServiceErrorsParams,
     row=ServiceErrorRow,
     read=read_service_errors,
+    nothing=no_service_errors,
 )

@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from ..domain import Fact
-from ..incidents.base import Request, Step, View, Work
+from ..incidents.base import AgentTask, Request, Step, View
 
 
 @dataclass(frozen=True)
@@ -20,8 +20,8 @@ class Decision:
 
 
 class RulePlanner:
-    def __init__(self, work: Work, view: Callable[[list[Fact]], View]) -> None:
-        self._turns = list(work.turns)
+    def __init__(self, task: AgentTask, view: Callable[[list[Fact]], View]) -> None:
+        self._turns = list(task.turns)
         self._waiting: list[Step] = []
         self._view = view
 

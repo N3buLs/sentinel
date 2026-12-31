@@ -76,12 +76,12 @@ sentinel/                         ← repo
 │   │   ├── agent.py              el bucle, común a los tres, y sus límites
 │   │   ├── planner.py            decide el siguiente paso con reglas
 │   │   ├── llm_planner.py        lo mismo, con IA local
-│   │   └── orchestrator.py
+│   │   └── orchestrator.py       reparte el trabajo y pide otra ronda
 │   ├── evidence/                 engine.py · confidence.py
 │   ├── incidents/                un módulo por tipo de avería
 │   │   ├── base.py               qué es una regla y qué es una causa
 │   │   ├── connectivity.py       reglas · connectivity_causes.py, sus textos
-│   │   ├── connectivity_plan.py  qué se consulta y cuándo no hace falta
+│   │   ├── connectivity_plan.py  qué se consulta, cuándo no hace falta y cuándo hay otra ronda
 │   │   └── performance.py
 │   ├── ai/                       provider.py · ollama.py · prompts/
 │   ├── reports/                  generator.py · plantilla
@@ -187,10 +187,16 @@ La interfaz dice siempre en qué modo está, al pie de la barra lateral: **"Regl
 
 No conversan entre ellos en texto libre: se pasan **objetos validados** a través del Orchestrator.
 
-1. El Orchestrator envía `AgentTask`: objetivo, contexto (por ejemplo, el nombre del servicio) y límites.
+1. El Orchestrator envía `AgentTask`: objetivo, consultas posibles (por ejemplo, con el nombre del servicio) y, si es otra ronda, el motivo.
 2. El agente devuelve `AgentResult`: hechos obtenidos, propuestas y lo que no pudo comprobar.
 3. El motor evalúa y dice qué prueba falta para confirmar o descartar.
 4. El Orchestrator puede hacer **otra ronda**. Límites: 3 rondas, 25 herramientas y 90 segundos sin contar el tiempo de la IA. Al llegar a uno no se empieza nada más, y lo que queda sin mirar sale en Limitaciones.
+
+**Cuándo hay otra ronda.** Lo dicen las reglas de cada avería (`more_rounds` en su plan), que miran todo lo encontrado. De momento hay una:
+
+- Sistema ve parado un servicio que explica la avería, y Eventos no ha visto su error en las últimas 24 horas → Eventos busca los errores **de ese servicio** en los últimos 7 días. Si aparece, la causa pasa de probable a confirmada.
+
+Nunca se repite una consulta ya encargada, y los límites son los mismos para todas las rondas juntas. La pantalla enseña el motivo: "Otra ronda: el servicio del wifi está parado".
 
 Los agentes que no dependen entre sí trabajan a la vez. La medición de rendimiento va sola, para no falsearla.
 
@@ -387,7 +393,7 @@ RESOLVE_DNS = ToolSpec(
 
 ### Catálogo inicial
 
-Ya funcionan las de red, `service.detail` y `event.service_errors`. El límite de consultas (paso 4) llegará con el Orchestrator.
+Ya funcionan las de red, `service.detail` y `event.service_errors`. El límite de consultas (paso 4) lo llevan los agentes, no el registro.
 
 | Herramienta | Consulta |
 | --- | --- |

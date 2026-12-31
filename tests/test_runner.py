@@ -238,11 +238,11 @@ def test_starting_another_cancels_the_previous(listener, use_scenario):
 
 
 def test_a_failure_is_reported(listener, use_scenario, monkeypatch):
-    async def broken(self, agent, report):
+    async def broken(self, report):
         raise OSError("fallo de prueba")
 
     use_scenario(scenario())
-    monkeypatch.setattr(jobs.SimulatedJob, "run_agent", broken)
+    monkeypatch.setattr(jobs.SimulatedJob, "investigate", broken)
     investigations = Runner(listener)
     id = investigations.start("Prueba", "performance")
     listener.wait_end()
