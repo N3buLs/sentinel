@@ -22,14 +22,6 @@ class Request:
     params: dict[str, Any] = field(default_factory=dict)
 
 
-@dataclass(frozen=True)
-class Work:
-    """El trabajo de un agente. Las consultas de un mismo grupo se hacen a la vez."""
-
-    task: str  # lo que dice la pantalla mientras trabaja
-    groups: tuple[tuple[Request, ...], ...]
-
-
 # --- Lo que se sabe ---
 
 class View(ABC):
@@ -52,6 +44,27 @@ class View(ABC):
     @abstractmethod
     def broken_area(self) -> str | None:
         """La primera parte que falla, para cuando no se conoce la causa."""
+
+
+# --- El plan de un agente ---
+
+@dataclass(frozen=True)
+class Step:
+    """Una consulta posible. El agente decide si la hace cuando le toca."""
+
+    request: Request
+    # El motivo para no hacerla, según lo que ya se sabe. None si hay que hacerla.
+    skip_if: Callable[[Any], str | None] = lambda view: None
+    # Si conviene dejarla para el turno siguiente, cuando se sepa más.
+    wait_if: Callable[[Any], bool] = lambda view: False
+
+
+@dataclass(frozen=True)
+class Work:
+    """El trabajo de un agente, por turnos. Las consultas de un turno se hacen a la vez."""
+
+    task: str  # lo que dice la pantalla mientras trabaja
+    turns: tuple[tuple[Step, ...], ...]
 
 
 # --- Señales y reglas ---

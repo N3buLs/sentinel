@@ -10,7 +10,7 @@ from .connectivity_plan import plan_connectivity
 # Cómo se saca la conclusión
 INCIDENTS: dict[IncidentType, Incident] = {IncidentType.CONNECTIVITY: CONNECTIVITY}
 
-# Qué se consulta en el equipo. Los tipos que no están aquí todavía son simulados
+# Qué puede consultar cada agente en el equipo. Los tipos que no están aquí todavía son simulados
 PLANS: dict[IncidentType, Callable[[str | None], dict[str, Work]]] = {
     IncidentType.CONNECTIVITY: plan_connectivity,
 }

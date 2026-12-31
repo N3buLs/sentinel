@@ -102,9 +102,11 @@ def test_healthy_network(windows):
     assert result.status is InvestigationStatus.COMPLETED
     assert result.source is Source.REAL
     assert result.diagnosis.title == "Ahora mismo la conexión funciona"
-    # El progreso llega justo al total que se prometió al empezar.
-    done = [e for e in investigator.events if e.type is EventType.TOOL_FINISHED]
-    assert sum(investigator.events[0].data["tools"].values()) == len(done) == len(result.runs)
+    # El progreso llega justo al total que se prometió al empezar, contando lo omitido.
+    types = [event.type for event in investigator.events]
+    done, skipped = types.count(EventType.TOOL_FINISHED), types.count(EventType.TOOL_SKIPPED)
+    assert done == len(result.runs)
+    assert done + skipped == sum(investigator.events[0].data["tools"].values())
 
 
 def test_the_engine_decides_with_what_was_read(windows):
@@ -177,10 +179,10 @@ def test_cancel_stops_the_running_tools(windows):
 def test_every_agent_can_do_its_plan():
     for plan in PLANS.values():
         for agent, work in plan(PAGE).items():
-            for request in (request for group in work.groups for request in group):
-                spec = CATALOG[request.tool]
+            for step in (step for turn in work.turns for step in turn):
+                spec = CATALOG[step.request.tool]
                 assert agent in spec.allowed_agents
-                spec.params.model_validate(request.params)
+                spec.params.model_validate(step.request.params)
 
 
 def test_only_known_destinations_are_contacted(windows):

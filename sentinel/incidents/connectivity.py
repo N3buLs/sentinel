@@ -52,6 +52,20 @@ class NetworkView(View):
     def adapters_in(self, state: str) -> list[Fact]:
         return [fact for fact in self.adapters if fact.data["state"] == state]
 
+    # Camino hacia fuera
+    @property
+    def no_gateway(self) -> bool:
+        """Si se ha leído la configuración y no hay router. Sin leerla, no se sabe."""
+        return bool(self.gateways) and not any(fact.data["gateways"] for fact in self.gateways)
+
+    @property
+    def cut_off(self) -> bool:
+        """Si el equipo no tiene por dónde salir: ni router ni ninguna tarjeta conectada."""
+        no_adapter = self.of("net.no_adapter") or (
+            self.adapters and not self.adapters_in("connected")
+        )
+        return bool(self.no_gateway or no_adapter) and not self.router_seen
+
     # Router: muchos no contestan al ping, así que también vale verlo en la red
     @property
     def router_seen(self) -> list[Fact]:
@@ -176,7 +190,7 @@ def wrong_fixed_address(net: NetworkView) -> Iterator[Signal]:
 
 
 def no_gateway(net: NetworkView) -> Iterator[Signal]:
-    if not any(fact.data["gateways"] for fact in net.gateways):
+    if net.no_gateway:
         for fact in net.gateways:
             yield Signal("no_gateway", fact, "strong", "Falta la dirección del router.")
 

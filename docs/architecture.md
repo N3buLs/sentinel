@@ -1,7 +1,7 @@
 # Arquitectura de SENTINEL
 
 > [!IMPORTANT]
-> **Estado: aprobada el 2026-12-25.** FASE 3 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos las herramientas reales de red (`sentinel/tools/`) y el motor con las reglas de Conectividad (`sentinel/evidence/` e `incidents/`). **Conectividad ya lee el equipo de verdad**; Rendimiento e Inicio siguen simulados y lo dicen en pantalla. Los agentes todavía siguen un orden fijo.
+> **Estado: aprobada el 2026-12-25.** FASE 4 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos, las herramientas reales de red (`sentinel/tools/`) y el motor con las reglas de Conectividad (`sentinel/evidence/` e `incidents/`). **Conectividad ya lee el equipo de verdad**; Rendimiento e Inicio siguen simulados y lo dicen en pantalla. En Conectividad los agentes ya deciden con reglas qué comprobar (`sentinel/agents/`); falta el Orchestrator.
 
 ## 1. La idea en un dibujo
 
@@ -73,15 +73,15 @@ sentinel/                         ← repo
 │   │   ├── catalog/              network.py · connection.py · services.py · events.py · system.py
 │   │   └── scripts/*.ps1         consultas fijas y revisables
 │   ├── agents/
-│   │   ├── base.py               bucle común a todos
-│   │   ├── orchestrator.py
-│   │   ├── system.py · events.py · network.py
-│   │   └── planners/             rules.py · llm.py
+│   │   ├── agent.py              el bucle, común a los tres, y sus límites
+│   │   ├── planner.py            decide el siguiente paso con reglas
+│   │   ├── llm_planner.py        lo mismo, con IA local
+│   │   └── orchestrator.py
 │   ├── evidence/                 engine.py · confidence.py
 │   ├── incidents/                un módulo por tipo de avería
 │   │   ├── base.py               qué es una regla y qué es una causa
 │   │   ├── connectivity.py       reglas · connectivity_causes.py, sus textos
-│   │   ├── connectivity_plan.py  qué se consulta y en qué orden
+│   │   ├── connectivity_plan.py  qué se consulta y cuándo no hace falta
 │   │   └── performance.py
 │   ├── ai/                       provider.py · ollama.py · prompts/
 │   ├── reports/                  generator.py · plantilla
@@ -119,7 +119,7 @@ Ya funcionan los botones de la ventana, `start_investigation`, `cancel_investiga
  "data": {"tool": "net.resolve_dns", "status": "ok", "duration_ms": 412}}
 ```
 
-Tipos: `investigation.started/phase/finished/cancelled/failed`, `agent.started/finished`, `tool.started/finished`, `evidence.added`, `hypothesis.updated`.
+Tipos: `investigation.started/phase/finished/cancelled/failed`, `agent.started/finished`, `tool.started/finished/skipped`, `evidence.added`, `hypothesis.updated`.
 
 - La investigación corre en un hilo con su bucle `asyncio`, para que la ventana no se congele.
 - `evidence.added` lleva el hecho completo. Al terminar, la página pide el resultado con `get_investigation`: **ningún texto del diagnóstico está escrito en la pantalla**.
@@ -152,6 +152,15 @@ flowchart LR
     E -->|no, o límite alcanzado| F[Resultado al Orchestrator]
 ```
 
+**Los tres agentes usan el mismo código.** Lo que cambia es su plan (`incidents/*_plan.py`) y las herramientas que les deja usar el Registry. Un archivo por agente solo repetiría lo mismo.
+
+Cada consulta del plan puede llevar dos preguntas: si sobra (`skip_if`) y si conviene esperar un turno a saber más (`wait_if`). Normas:
+
+- **Omitir nunca cambia el diagnóstico.** Un test investiga miles de averías dos veces, decidiendo y consultándolo todo, y las dos respuestas tienen que ser iguales.
+- **Lo que no se pudo leer no se da por sabido:** se sigue consultando.
+- **La prueba de internet no se omite nunca**, porque es la que confirma que no hay conexión.
+- Todo lo omitido se enseña con su motivo.
+
 ### Dos cerebros intercambiables
 
 Esto resuelve la contradicción entre "multiagente real" y "la IA es opcional":
@@ -181,7 +190,7 @@ No conversan entre ellos en texto libre: se pasan **objetos validados** a travé
 1. El Orchestrator envía `AgentTask`: objetivo, contexto (por ejemplo, el nombre del servicio) y límites.
 2. El agente devuelve `AgentResult`: hechos obtenidos, propuestas y lo que no pudo comprobar.
 3. El motor evalúa y dice qué prueba falta para confirmar o descartar.
-4. El Orchestrator puede hacer **otra ronda**. Límites: 3 rondas, 25 herramientas y 90 segundos sin contar el tiempo de la IA.
+4. El Orchestrator puede hacer **otra ronda**. Límites: 3 rondas, 25 herramientas y 90 segundos sin contar el tiempo de la IA. Al llegar a uno no se empieza nada más, y lo que queda sin mirar sale en Limitaciones.
 
 Los agentes que no dependen entre sí trabajan a la vez. La medición de rendimiento va sola, para no falsearla.
 

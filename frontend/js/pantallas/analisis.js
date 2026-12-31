@@ -22,7 +22,8 @@ const agenteNuevo = (clave, totalConsultas) => ({
   tarea: '',
   consultas: 0,
   totalConsultas,
-  hechos: [],
+  hechos: 0,
+  registro: [], // las líneas que se ven al abrir el agente
 });
 
 /* ---------- 2. Qué cambia con cada evento ---------- */
@@ -36,10 +37,22 @@ function aplicarEvento({ type, agent, data }) {
     agente.tarea = data.task;
     avance.fase = 1;
   } else if (type === 'tool.finished') agente.consultas++;
-  else if (type === 'evidence.added') agente.hechos.push(data.fact);
-  else if (type === 'agent.finished') agente.estado = 'terminado';
+  else if (type === 'tool.skipped') {
+    agente.consultas++; // también es un paso resuelto
+    apuntarOmitida(agente, data);
+  } else if (type === 'evidence.added') {
+    const { label, text, relevant } = data.fact;
+    agente.hechos++;
+    agente.registro.push({ clase: relevant ? 'relevante' : '', texto: `${label}: ${text}` });
+  } else if (type === 'agent.finished') agente.estado = 'terminado';
   else if (type === 'investigation.phase')
     avance.fase = FASES.findIndex(({ clave }) => clave === data.phase);
+}
+
+// La misma consulta puede omitirse varias veces por lo mismo: se dice una sola vez
+function apuntarOmitida({ registro }, { label, reason }) {
+  const texto = `${label}: ${reason}`;
+  if (!registro.some((linea) => linea.texto === texto)) registro.push({ clase: 'omitida', texto });
 }
 
 const sumar = (dato) => avance.agentes.reduce((suma, agente) => suma + agente[dato], 0);
@@ -76,7 +89,7 @@ function crearAnalisis() {
       </div>
     </div>
     <div class="acciones">
-      <p class="nota">${icono('info')}El análisis solo lee: no cambia nada. De momento, los agentes siguen un orden fijo.</p>
+      <p class="nota">${icono('info')}El análisis solo lee: no cambia nada.<span id="nota-agentes"></span></p>
       <button class="boton" id="cancelar">Cancelar</button>
       <button class="boton principal" id="ver-detalles"></button>
     </div>`;
@@ -117,6 +130,10 @@ function prepararPantallaAnalisis() {
   ).join('');
   $('#agentes').innerHTML = '';
   cambiarBotonDetalles(false);
+  // los ejemplos ya están grabados: ahí los agentes no deciden nada
+  $('#nota-agentes').textContent = leeElEquipo(casoElegido)
+    ? ' Cada agente decide qué comprobar según lo que encuentra.'
+    : '';
 
   mostrarBarra(
     'analizando',
@@ -151,7 +168,7 @@ function pintarAgente(agente, i) {
   const { estado, consultas, totalConsultas } = agente;
   const trabajando = estado === 'trabajando';
 
-  // progreso: consultas terminadas entre consultas totales
+  // progreso: consultas terminadas u omitidas entre consultas posibles
   const porcentaje = totalConsultas ? Math.round((100 * consultas) / totalConsultas) : 0;
   fila.querySelector('em').textContent = porcentaje + '%';
   fila.querySelector('.mini-progreso i').style.width = porcentaje + '%';
@@ -174,15 +191,12 @@ function pintarAgente(agente, i) {
     fila.querySelector('.etiqueta').innerHTML = icono(dibujo) + texto;
   }
 
-  // añade al registro las evidencias nuevas
+  // añade al registro las líneas nuevas
   const registro = fila.querySelector('.registro');
-  agente.hechos
+  agente.registro
     .slice(registro.children.length)
-    .forEach(({ label, text, relevant }) =>
-      registro.insertAdjacentHTML(
-        'beforeend',
-        `<li class="${relevant ? 'relevante' : ''}">${escapar(label)}: ${escapar(text)}</li>`,
-      ),
+    .forEach(({ clase, texto }) =>
+      registro.insertAdjacentHTML('beforeend', `<li class="${clase}">${escapar(texto)}</li>`),
     );
 }
 
@@ -202,7 +216,7 @@ function pintarAnalisis(terminado) {
   );
   $('#fase-actual').textContent = FASES[fase].ahora;
   $('#fase-numero').textContent = `${fase + 1} de ${FASES.length}`;
-  $('#num-evidencias').textContent = agentes.flatMap(({ hechos }) => hechos).length;
+  $('#num-evidencias').textContent = sumar('hechos');
   const activos = agentes.filter(({ estado }) => estado !== 'espera').length;
   $('#agentes-activos').textContent = activos + ' / ' + agentes.length;
   if (quieto) pintarGraficas();

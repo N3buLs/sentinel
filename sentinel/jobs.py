@@ -6,28 +6,21 @@ no nota la diferencia: solo cambia de dónde salen los datos, y siempre se dice.
 
 import asyncio
 from abc import ABC, abstractmethod
-from collections.abc import Callable
 from datetime import datetime
 
+from .agents import Agent, AgentResult, Budget, Report, RulePlanner, report_result
 from .domain import (
     AnalysisMode,
-    Fact,
     IncidentType,
     Investigation,
     InvestigationStatus,
-    Limitation,
     Source,
-    ToolRun,
 )
 from .evidence import conclude
 from .events import EventType
-from .incidents import PLANS
-from .incidents.base import Request
+from .incidents import INCIDENTS, PLANS
 from .scenarios import Scenario
 from .tools.registry import Registry
-
-# Avisa de algo: tipo de evento, agente y datos.
-Report = Callable[..., object]
 
 SIMULATED_PHASE_SECONDS = 1.3  # lo que dura cada fase final en una simulación
 
@@ -38,7 +31,7 @@ class Job(ABC):
     source: Source
     phase_seconds: float
     tasks: dict[str, str]    # lo que dice la pantalla de cada agente mientras trabaja
-    totals: dict[str, int]   # cuántas consultas hará, para calcular el progreso
+    totals: dict[str, int]   # cuántas consultas puede hacer, para el progreso
 
     def __init__(self, id: str, description: str, incident_type: IncidentType,
                  started_at: datetime) -> None:
@@ -74,7 +67,7 @@ class Job(ABC):
 # --- Datos reales ---
 
 class RealJob(Job):
-    """Consulta el equipo con las herramientas y saca la conclusión con el motor."""
+    """Los agentes consultan el equipo y el motor saca la conclusión."""
 
     source = Source.REAL
     phase_seconds = 0  # no se espera para aparentar: las fases duran lo que duran
@@ -84,30 +77,21 @@ class RealJob(Job):
         super().__init__(id, description, incident_type, started_at)
         self._plan = PLANS[incident_type](page)
         self._registry = Registry(page=page)
-        self._runs: list[ToolRun] = []
-        self._facts: list[Fact] = []
-        self._limitations: list[Limitation] = []
+        self._budget = Budget()
+        self._found = AgentResult()  # lo de todos los agentes, junto
         self.tasks = {agent: work.task for agent, work in self._plan.items()}
-        self.totals = {agent: sum(map(len, work.groups)) for agent, work in self._plan.items()}
+        self.totals = {agent: sum(map(len, work.turns)) for agent, work in self._plan.items()}
 
     async def run_agent(self, agent: str, report: Report) -> None:
-        for group in self._plan[agent].groups:
-            # Si se cancela, se cancelan todas las del grupo y se cierran sus procesos.
-            async with asyncio.TaskGroup() as tasks:
-                for request in group:
-                    tasks.create_task(self._execute(agent, request, report))
-
-    async def _execute(self, agent: str, request: Request, report: Report) -> None:
-        report(EventType.TOOL_STARTED, agent, tool=request.tool)
-        result = await self._registry.execute(request.tool, agent, request.params)
-        self._runs.append(result.run)
-        self._facts += result.facts
-        if result.limitation:
-            self._limitations.append(result.limitation)
-        report_result(report, result.run, result.facts)
+        planner = RulePlanner(self._plan[agent], INCIDENTS[self.incident_type].view)
+        result = await Agent(agent, planner, self._registry, self._budget, report).run()
+        self._found.runs.extend(result.runs)
+        self._found.facts.extend(result.facts)
+        self._found.limitations.extend(result.limitations)
 
     def finish(self, finished_at: datetime) -> Investigation:
-        result = conclude(self.incident_type, self._runs, self._facts, self._limitations)
+        found = self._found
+        result = conclude(self.incident_type, found.runs, found.facts, found.limitations)
         return Investigation(
             id=self.id,
             description=self.description,
@@ -117,7 +101,7 @@ class RealJob(Job):
             source=self.source,
             started_at=self.started_at,
             finished_at=finished_at,
-            runs=self._runs,
+            runs=found.runs,
             facts=result.facts,
             hypotheses=result.hypotheses,
             pending_checks=result.pending_checks,
@@ -152,18 +136,3 @@ class SimulatedJob(Job):
 
     def finish(self, finished_at: datetime) -> Investigation:
         return self._result.model_copy(update={"finished_at": finished_at})
-
-
-# --- Ayuda ---
-
-def report_result(report: Report, run: ToolRun, facts: list[Fact]) -> None:
-    """Avisa de que una consulta ha terminado y de lo que ha encontrado."""
-    report(
-        EventType.TOOL_FINISHED,
-        run.agent,
-        tool=run.tool,
-        status=run.status,
-        duration_ms=run.duration_ms,
-    )
-    for fact in facts:
-        report(EventType.EVIDENCE_ADDED, run.agent, fact=fact.model_dump(mode="json"))

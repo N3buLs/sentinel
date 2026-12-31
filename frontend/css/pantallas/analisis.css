@@ -246,3 +246,10 @@
   content: '! ';
   color: #8a4b00;
 }
+.registro li.omitida {
+  opacity: 0.7;
+}
+.registro li.omitida::before {
+  content: '– ';
+  color: inherit;
+}

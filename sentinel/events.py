@@ -23,6 +23,7 @@ class EventType(StrEnum):
     AGENT_FINISHED = "agent.finished"
     TOOL_STARTED = "tool.started"
     TOOL_FINISHED = "tool.finished"
+    TOOL_SKIPPED = "tool.skipped"  # no se ha hecho: lleva el motivo
     EVIDENCE_ADDED = "evidence.added"
 
 
