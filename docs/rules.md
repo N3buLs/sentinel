@@ -29,6 +29,13 @@ SENTINEL baja por esta escalera y se queda en el primer escalón que pueda **dem
 - **Tanda 1:** imprescindibles, se hacen primero. **Tanda 2:** amplían los casos.
 - Los límites (85 %, 10 %...) son **valores iniciales**: se ajustarán con pruebas.
 
+**Ya programadas:**
+- **Conectividad:** toda la tanda 1, y C04, C05 y C07 de la tanda 2.
+- **Rendimiento:** R01, R02, R05, R08, R09, R13 a R23, R27, R32, R34 y R36. R24 se enseña como dato: llevar muchos días encendido no demuestra nada.
+- **Comunes:** X01, X02, X03, X05 y X07.
+
+**Descartada por ahora:** C06, porque Windows no da la señal del wifi sin pedir permiso de ubicación.
+
 ---
 
 ## 3. Conectividad: "no tengo internet"

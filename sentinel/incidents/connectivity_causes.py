@@ -108,6 +108,26 @@ CAUSES = {
         ),
         metrics=high_impact,
     ),
+    # C04
+    "driver": Cause(
+        order=15,
+        stops=True,
+        title="Falla el controlador de la tarjeta de red",
+        summary="Windows ve la tarjeta, pero no consigue usar su controlador.",
+        detail="El controlador es el programa que permite a Windows usar la tarjeta. Puede "
+               "estropearse después de una actualización.",
+        area="La tarjeta de red de tu equipo",
+        severity=Severity.HIGH,
+        severity_reason=NO_INTERNET,
+        next_steps=(
+            "Reiniciar el equipo.",
+            "Buscar actualizaciones de Windows desde otra conexión, por ejemplo la del móvil.",
+            "Instalar el controlador desde la web del fabricante del equipo.",
+        ),
+        pending="ver si vuelve la conexión al reinstalar el controlador.",
+        metrics=high_impact,
+    ),
+    # C03
     "disconnected": Cause(
         order=20,
         stops=True,
@@ -237,6 +257,47 @@ CAUSES = {
             reason="No se sabe si está apagado, bloqueado o demasiado lejos.",
         ),
         metrics=high_impact,
+    ),
+    # C05
+    "unstable_wifi": Cause(
+        order=40,
+        stops=False,
+        title="El wifi se corta a menudo",
+        summary="El equipo se ha desconectado del wifi varias veces en las últimas horas.",
+        detail="Cada corte deja sin conexión unos segundos, aunque después vuelva sola. "
+               "No se cuentan los cortes al suspender el equipo.",
+        area="El Wi-Fi",
+        severity=Severity.MODERATE,
+        severity_reason="Moderado: la conexión va y viene.",
+        next_steps=(
+            "Acercar el equipo al router y ver si deja de cortarse.",
+            "Probar con cable para comparar.",
+            "Reiniciar el router y esperar unos minutos.",
+        ),
+        pending="ver si se sigue cortando más cerca del router o con cable.",
+        unknown=Limitation(
+            subject="El motivo de los cortes",
+            reason="Puede ser la distancia, el router o la tarjeta: desde el equipo no se ve.",
+        ),
+        metrics=lambda net: [impact("Moderado")],
+    ),
+    # C07
+    "cable": Cause(
+        order=42,
+        stops=False,
+        title="El cable de red va muy lento",
+        summary="El cable está conectado a una velocidad mucho menor de lo normal.",
+        detail="Suele pasar con un cable dañado o un puerto en mal estado.",
+        area="El cable hasta el router",
+        severity=Severity.MODERATE,
+        severity_reason=ONLY_SLOW,
+        next_steps=(
+            "Sacar el cable y volver a meterlo en los dos lados.",
+            "Probar con otro cable.",
+            "Probar en otro puerto del router.",
+        ),
+        pending="ver si la velocidad sube con otro cable.",
+        metrics=lambda net: [impact("Moderado")],
     ),
     # C16
     "slow_router": Cause(

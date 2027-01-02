@@ -1,9 +1,11 @@
 """Escenarios: averías simuladas que se guardan en scenarios/*.json.
 
+Sirven para los tests, para medir la IA y para la demostración en el navegador.
+
 Hay dos clases:
 - Las que resuelve el motor de evidencias: guardan lo que habría contestado Windows
   ("rows") y pasan por las mismas lecturas y las mismas reglas que los datos reales.
-- Las escritas a mano, con sus hechos y su conclusión, porque sus reglas aún no existen.
+- Las escritas a mano, con sus hechos y su conclusión, porque Windows no da esos datos.
 """
 
 from datetime import datetime, timedelta
@@ -137,9 +139,4 @@ class Scenario(Strict):
 # --- Leer un escenario ---
 
 def load_scenario(name: str) -> Scenario:
-    # El nombre llega desde la página: solo vale si es uno de los archivos que hay.
-    # Así no se puede usar para leer otra carpeta del equipo.
-    files = {file.stem: file for file in FOLDER.glob("*.json")}
-    if name not in files:
-        raise ValueError(f"no existe el escenario {name!r}")
-    return Scenario.model_validate_json(files[name].read_text(encoding="utf-8"))
+    return Scenario.model_validate_json((FOLDER / f"{name}.json").read_text(encoding="utf-8"))

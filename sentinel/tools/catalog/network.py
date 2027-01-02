@@ -18,6 +18,7 @@ NETWORK_ONLY = frozenset({"network"})
 # --- net.adapters: tarjetas de red ---
 
 BLUETOOTH = 10
+SLOW_CABLE_MBPS = 10  # un cable en buen estado da 100 o más
 MEDIUMS = {8: "mobile", 9: "wifi", 14: "cable"}
 STATES = {"connected": "conectado", "disconnected": "sin conexión", "disabled": "desactivado"}
 
@@ -29,6 +30,7 @@ class AdapterRow(Strict):
     medium: int
     admin: int
     media: int
+    speed_mbps: int = 0  # 0: no se sabe
 
 
 def read_adapters(rows: list[AdapterRow]) -> list[dict[str, Any]]:
@@ -48,15 +50,17 @@ def read_adapters(rows: list[AdapterRow]) -> list[dict[str, Any]]:
     ]
     facts = []
     for row, state in zip(adapters, states, strict=True):
+        slow = state == "connected" and row.medium == 14 and 0 < row.speed_mbps <= SLOW_CABLE_MBPS
         facts.append(common | {
             "subject": row.name,
             "data": {
                 "state": state,
+                "slow_cable": slow,
                 "medium": MEDIUMS.get(row.medium, "other"),
                 "description": row.description,
             },
-            "text": f"{row.name} {STATES[state]}",
-            "relevant": "connected" not in states,  # con uno conectado basta
+            "text": f"{row.name} {STATES[state]}" + (f", a solo {row.speed_mbps} Mbps" if slow else ""),
+            "relevant": slow or "connected" not in states,  # con uno conectado basta
         })
     return facts
 

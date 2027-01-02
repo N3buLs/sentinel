@@ -1,7 +1,7 @@
 # Arquitectura de SENTINEL
 
 > [!IMPORTANT]
-> **Estado: aprobada el 2026-12-25.** FASE 4 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos, las herramientas reales de red (`sentinel/tools/`) y el motor con las reglas de Conectividad (`sentinel/evidence/` e `incidents/`). **Conectividad ya lee el equipo de verdad**; Rendimiento e Inicio siguen simulados y lo dicen en pantalla. En Conectividad los agentes ya deciden con reglas qué comprobar y el Orchestrator los coordina (`sentinel/agents/`). La IA local (`sentinel/ai/`) es opcional: propone una comprobación más y explica el resultado.
+> **Estado: aprobada el 2026-12-25.** FASES 1 a 5 terminadas; FASE 6 en curso. **Conectividad y Rendimiento leen el equipo de verdad**, con o sin IA local. Inicio sigue simulado y lo dice en pantalla, y el historial se pierde al cerrar.
 
 ## 1. La idea en un dibujo
 
@@ -14,7 +14,6 @@ flowchart TD
     O --> NA[Network Agent]
     SA & EA & NA -->|piden herramientas| R[Tool Registry<br>valida y ejecuta]
     R --> W[Windows<br>solo lectura]
-    R -.->|modo demo| ESC[Escenario simulado]
     R -->|hechos| E[Evidence Engine<br>reglas, sin IA]
     E -->|hipótesis y pruebas pendientes| O
     E --> REP[Informe]
@@ -82,7 +81,7 @@ sentinel/                         ← repo
 │   │   ├── base.py               qué es una regla y qué es una causa
 │   │   ├── connectivity.py       reglas · connectivity_causes.py, sus textos
 │   │   ├── connectivity_plan.py  qué se consulta, cuándo no hace falta y cuándo hay otra ronda
-│   │   └── performance.py
+│   │   └── performance.py        y performance_causes.py · performance_plan.py
 │   ├── ai/
 │   │   ├── provider.py           preguntar a una IA y comprobar lo que contesta
 │   │   ├── assistant.py          entender, proponer y explicar
@@ -401,7 +400,7 @@ RESOLVE_DNS = ToolSpec(
 
 ### Catálogo inicial
 
-Ya funcionan las de red, `service.detail` y `event.service_errors`. El límite de consultas (paso 4) lo llevan los agentes, no el registro.
+El límite de consultas (paso 4) lo llevan los agentes, no el registro.
 
 | Herramienta | Consulta |
 | --- | --- |
@@ -413,14 +412,14 @@ Ya funcionan las de red, `service.detail` y `event.service_errors`. El límite d
 | `net.resolve_dns` | `Resolve-DnsName`, preguntando directamente al servidor: Windows guarda respuestas y podría contestar con el DNS caído |
 | `net.test_tcp` | Conexión al puerto 443 con un límite de 8 segundos. `Test-NetConnection` tardaba 35 cuando no hay respuesta |
 | `net.proxy` | Configuración de proxy del usuario, en **una clave fija** del registro, y si el proxy contesta |
-| `system.os_info` | `Win32_OperatingSystem`: versión de Windows y hora del último arranque |
-| `system.cpu_memory` | CIM, varias muestras |
-| `system.top_processes` | CIM, varias muestras |
-| `system.disk_activity` / `system.disk_space` | CIM |
-| `system.disk_health` | `Get-PhysicalDisk`: tipo de disco y estado de salud |
+| `system.load` | Contadores de Windows: procesador, memoria y disco en tres tramos seguidos |
+| `system.processes` | Los programas que más usan cada cosa, en los mismos tramos. SENTINEL y Ollama se apartan |
+| `system.disk` | Espacio libre en la unidad de Windows y salud de cada disco |
+| `system.uptime` | Cuánto hace que se reinició Windows |
 | `service.detail` | `Win32_Service`: los seis servicios que hacen falta para tener red |
 | `event.service_errors` | `Get-WinEvent`: 7000, 7001, 7009 y 7011 |
-| `event.disk_errors` | `Get-WinEvent`: avisos y errores de `disk` y `Ntfs` |
+| `event.wifi_drops` | `Get-WinEvent`: cortes del wifi, sin contar los de suspender el equipo |
+| `event.disk_errors` | `Get-WinEvent`: 7, 11, 51, 52, 55 y 153 de `disk` y `Ntfs` |
 | `event.app_hangs` | `Get-WinEvent`: 1002, programas que han dejado de responder |
 
 Con estas herramientas se cubre la tanda 1 del [Catálogo de reglas](rules.md). Las de la tanda 2 se añadirán con sus reglas.
@@ -448,7 +447,7 @@ Lo que no se pudo mirar, o queda raro sin explicar, sale en Limitaciones, una so
 
 Un test prueba miles de combinaciones de fallos y comprueba lo que nunca puede pasar: decir que todo funciona sin haberlo visto, culpar al DNS sin saber si hay conexión, o cambiar de respuesta según el orden en que contestan las consultas.
 
-Los escenarios que resuelve el motor guardan lo que habría contestado Windows y pasan por las mismas lecturas y reglas. Señal wifi y CPU siguen escritos a mano hasta que existan sus reglas.
+Los escenarios que resuelve el motor guardan lo que habría contestado Windows y pasan por las mismas lecturas y reglas. El de la señal wifi sigue escrito a mano: Windows no da ese dato sin pedir permiso de ubicación.
 
 ### Confianza
 

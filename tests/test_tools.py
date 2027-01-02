@@ -26,7 +26,7 @@ from sentinel.tools.registry import Registry, ToolRejected
 # PowerShell analiza el texto SIN ejecutarlo y se apunta todo lo que no esté permitido.
 CHECKER = r"""
 $allowed = '^(Get-(Net|Dns)\w+|Get-(CimInstance|WinEvent|ItemProperty|Date)|Resolve-DnsName' +
-    '|New-TimeSpan|(ConvertTo|ConvertFrom)-Json|(Where|ForEach|Sort|Select)-Object)$'
+    '|New-TimeSpan|Start-Sleep|(ConvertTo|ConvertFrom)-Json|(Where|ForEach|Sort|Select)-Object)$'
 
 # Las tildes y la prueba de conexión. Se comparan enteras: no vale ninguna otra.
 $calls = @(

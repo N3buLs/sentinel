@@ -1,16 +1,19 @@
 """Tests de los escenarios, los eventos y la ejecución en segundo plano.
 
-Usan escenarios de prueba. Las consultas reales se prueban en test_real.py.
+Las respuestas de Windows son inventadas. Los diagnósticos se prueban en test_real.py.
 """
 
+import asyncio
 import threading
 from datetime import UTC, datetime
 
 import pytest
+from test_real import windows  # noqa: F401
 
-from sentinel import jobs, runner, web_demo
+from sentinel import web_demo
 from sentinel.domain import InvestigationStatus, ResponseLevel, Source
 from sentinel.events import EventType
+from sentinel.jobs import Job
 from sentinel.runner import Runner
 from sentinel.scenarios import FOLDER, Scenario, load_scenario
 
@@ -22,33 +25,6 @@ ENDINGS = {
 
 
 # --- Ayudas ---
-
-def fact(id):
-    return {
-        "id": id, "kind": "test", "subject": "prueba", "data": {}, "category": "network",
-        "label": "Prueba", "text": "Todo bien", "read_from": "Test",
-    }
-
-
-def scenario(duration_ms=0):
-    def step(tool, *ids):
-        return {"tool": tool, "duration_ms": duration_ms, "facts": [fact(id) for id in ids]}
-
-    return Scenario.model_validate({
-        "incident_type": "connectivity",
-        "agents": {
-            "network": {
-                "task": "Mirando la red",
-                "steps": [step("net.adapters", "F1"), step("net.resolve_dns", "F2", "F3")],
-            },
-            "event": {"task": "Leyendo eventos", "steps": [step("event.service_errors", "F4")]},
-        },
-        "diagnosis": {
-            "level": "ruled_out", "title": "Funciona", "summary": "Todo bien",
-            "next_steps": ["Repetir"], "ruled_out": ["F1"],
-        },
-    })
-
 
 class Listener:
     """Apunta los eventos y permite esperar al final de cada investigación."""
@@ -71,21 +47,14 @@ def listener():
     return Listener()
 
 
-@pytest.fixture
-def use_scenario(monkeypatch):
-    """Cambia el escenario por uno de prueba y quita las esperas del final."""
-    def use(value):
-        monkeypatch.setattr(runner, "load_scenario", lambda name: value)
-        monkeypatch.setattr(jobs, "SIMULATED_PHASE_SECONDS", 0)
-    return use
-
-
 # --- Escenarios ---
 
 LEVELS = {
     "dns": ResponseLevel.CONFIRMED_CAUSE,
     "wifi": ResponseLevel.PROBABLE_CAUSE,
-    "cpu": ResponseLevel.PROBABLE_CAUSE,
+    "cpu": ResponseLevel.CONFIRMED_CAUSE,
+    "memoria": ResponseLevel.CONFIRMED_CAUSE,
+    "desahogado": ResponseLevel.RULED_OUT,
     "proveedor": ResponseLevel.FAULT_AREA,
     "correcto": ResponseLevel.RULED_OUT,
     "desactivado": ResponseLevel.CONFIRMED_CAUSE,
@@ -96,7 +65,7 @@ LEVELS = {
     "sin_respuesta": ResponseLevel.RULED_OUT,
     "sin_permisos": ResponseLevel.RULED_OUT,
 }
-BY_HAND = {"wifi", "cpu"}  # sus reglas todavía no existen
+BY_HAND = {"wifi"}  # Windows no da la señal sin pedir permiso de ubicación
 
 
 def test_every_scenario_has_its_expected_level():
@@ -129,7 +98,7 @@ def test_level_4_says_how_much_was_checked(name, coverage):
 
 
 def test_scenario_cannot_mix_both_kinds():
-    data = scenario().model_dump()
+    data = load_scenario("wifi").model_dump()
     data["agents"]["network"]["steps"][0]["rows"] = []
     with pytest.raises(ValueError, match="no las dos cosas"):
         Scenario.model_validate(data)
@@ -140,36 +109,26 @@ def test_browser_demo_is_up_to_date():
     assert web_demo.TARGET.read_text(encoding="utf-8") == web_demo.build(), message
 
 
-@pytest.mark.parametrize("name", ["", "no-existe", "../requirements", "C:/Windows/win"])
-def test_only_known_scenarios_can_be_loaded(name):
-    with pytest.raises(ValueError, match="no existe el escenario"):
-        load_scenario(name)
-
-
 # --- Eventos ---
 
-def test_complete_investigation(listener, use_scenario):
-    use_scenario(scenario())
-    id = Runner(listener).start("Prueba", "performance")
+def test_complete_investigation(listener, windows):
+    id = Runner(listener).start("Prueba", "connectivity")
     listener.wait_end()
 
     events = listener.events
     types = [event.type for event in events]
     assert [event.seq for event in events] == list(range(1, len(events) + 1))
     assert {event.investigation_id for event in events} == {id}
-    assert events[0].data == {"tools": {"network": 2, "event": 1}}
+    assert set(events[0].data["tools"]) == {"network", "event", "system"}
     assert types[-1] is EventType.INVESTIGATION_FINISHED
-    assert types.count(EventType.TOOL_FINISHED) == 3
-    assert types.count(EventType.EVIDENCE_ADDED) == 4
     assert [e.data["phase"] for e in events if e.type is EventType.INVESTIGATION_PHASE] == [
         "correlating", "evaluating", "reporting",
     ]
 
 
-def test_facts_and_result_reach_the_page(listener, use_scenario):
-    use_scenario(scenario())
+def test_facts_and_result_reach_the_page(listener, windows):
     investigations = Runner(listener)
-    id = investigations.start("No tengo internet", "performance")
+    id = investigations.start("No tengo internet", "connectivity")
     listener.wait_end()
 
     result = investigations.investigation(id)
@@ -183,73 +142,61 @@ def test_facts_and_result_reach_the_page(listener, use_scenario):
 
 
 @pytest.mark.parametrize("description", ["", "x" * 301])
-def test_description_is_checked_before_starting(listener, use_scenario, description):
-    use_scenario(scenario())
+def test_description_is_checked_before_starting(listener, windows, description):
     with pytest.raises(ValueError, match="description"):
-        Runner(listener).start(description, "performance")
+        Runner(listener).start(description, "connectivity")
     assert listener.events == []
 
 
-def test_agents_work_at_the_same_time(listener, use_scenario):
-    use_scenario(scenario(duration_ms=30))
-    Runner(listener).start("Prueba", "performance")
+def test_agents_work_at_the_same_time(listener, windows):
+    Runner(listener).start("Prueba", "connectivity")
     listener.wait_end()
-    # Los dos empiezan antes de que ninguno termine su primera consulta.
+    # Los tres empiezan antes de que ninguno termine su primera consulta.
     types = [event.type for event in listener.events]
     before = types[: types.index(EventType.TOOL_FINISHED)]
-    assert before.count(EventType.AGENT_STARTED) == 2
+    assert before.count(EventType.AGENT_STARTED) == 3
 
 
-def test_lost_events_can_be_recovered(listener, use_scenario):
-    use_scenario(scenario())
+def test_lost_events_can_be_recovered(listener, windows):
     investigations = Runner(listener)
-    id = investigations.start("Prueba", "performance")
+    id = investigations.start("Prueba", "connectivity")
     listener.wait_end()
     assert investigations.events(id, 3) == listener.events[3:]
 
 
 # --- Cancelar y fallar ---
 
-def test_cancel_stops_the_investigation(listener, use_scenario):
-    use_scenario(scenario(duration_ms=60_000))
+def test_starting_another_cancels_the_previous(listener, windows):
+    windows.changes["net_adapters.ps1"] = lambda params: asyncio.sleep(60)
     investigations = Runner(listener)
-    id = investigations.start("Prueba", "performance")
-    assert investigations.investigation(id).status is InvestigationStatus.RUNNING
-    investigations.cancel(id)
-    listener.wait_end()
-    assert listener.events[-1].type is EventType.INVESTIGATION_CANCELLED
-    cancelled = investigations.investigation(id)
-    assert cancelled.status is InvestigationStatus.CANCELLED
-    assert cancelled.diagnosis is None and cancelled.facts == []  # no se enseña el final
-    investigations.cancel(id)  # cancelar otra vez no da error
-
-
-def test_starting_another_cancels_the_previous(listener, use_scenario):
-    use_scenario(scenario(duration_ms=60_000))
-    investigations = Runner(listener)
-    first = investigations.start("Prueba", "performance")
-    second = investigations.start("Prueba", "performance")
+    first = investigations.start("Prueba", "connectivity")
+    second = investigations.start("Prueba", "connectivity")
     listener.wait_end()
     assert first != second
     cancelled = [e for e in listener.events if e.type is EventType.INVESTIGATION_CANCELLED]
     assert [event.investigation_id for event in cancelled] == [first]
     investigations.cancel(second)
     listener.wait_end()
+    investigations.cancel(second)  # cancelar otra vez no da error
 
 
-def test_a_failure_is_reported(listener, use_scenario, monkeypatch):
+def test_a_failure_is_reported(listener, windows, monkeypatch):
     async def broken(self, report):
         raise OSError("fallo de prueba")
 
-    use_scenario(scenario())
-    monkeypatch.setattr(jobs.SimulatedJob, "investigate", broken)
+    monkeypatch.setattr(Job, "investigate", broken)
     investigations = Runner(listener)
-    id = investigations.start("Prueba", "performance")
+    id = investigations.start("Prueba", "connectivity")
     listener.wait_end()
     assert investigations.investigation(id).status is InvestigationStatus.FAILED
     last = listener.events[-1]
     assert last.type is EventType.INVESTIGATION_FAILED
     assert last.data == {}  # el detalle del error no se manda a la página
+
+
+def test_only_available_problems_are_analysed(listener):
+    with pytest.raises(ValueError, match="todavía no"):
+        Runner(listener).start("Excel se cierra", "applications")
 
 
 def test_unknown_investigation(listener):

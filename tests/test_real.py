@@ -52,6 +52,7 @@ class FakeWindows:
     net_proxy = [{"enabled": False, "server": None, "status": None, "automatic": False}]
     service_detail = [{"name": "Dhcp", "title": "Cliente DHCP", "running": True, "start": "Auto"}]
     event_service_errors = []
+    event_wifi_drops = []
 
     def net_test_tcp(self, params):
         return [{"destination": params["destination"], "status": "connected", "ms": 20}]

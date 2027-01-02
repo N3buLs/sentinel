@@ -140,6 +140,10 @@ class NetworkView(View):
 
 # --- Reglas del equipo: servicios, tarjeta y dirección IP ---
 
+# Códigos de Windows que apuntan al controlador. El 22 es que está desactivada
+DRIVER_CODES = {1, 10, 18, 28, 31, 32, 37, 39, 40, 43, 48, 52}
+
+
 def stopped_service(net: NetworkView) -> Iterator[Signal]:
     for fact in net.failing_services:
         yield Signal("service", fact, "strong", "Hace falta para tener red y no funciona.")
@@ -154,6 +158,15 @@ def no_adapter(net: NetworkView) -> Iterator[Signal]:
     if missing:
         for fact in net.of("net.no_device") + broken_devices(net):
             yield Signal("no_adapter", fact, "strong", "Windows tampoco la detecta bien.")
+
+
+def broken_driver(net: NetworkView) -> Iterator[Signal]:
+    # Con otra tarjeta conectada, esta no es la que deja sin conexión.
+    if net.adapters_in("connected"):
+        return
+    for fact in broken_devices(net):
+        if fact.data["problem"] in DRIVER_CODES:
+            yield Signal("driver", fact, "strong", "Windows no consigue usar su controlador.")
 
 
 def disabled_adapter(net: NetworkView) -> Iterator[Signal]:
@@ -173,6 +186,21 @@ def automatic_address(net: NetworkView) -> Iterator[Signal]:
         addresses = fact.data["addresses"]
         if addresses and all(item["automatic"] for item in addresses):
             yield Signal("no_dhcp", fact, "strong", "El router no le ha dado una dirección IP.")
+
+
+def slow_cable(net: NetworkView) -> Iterator[Signal]:
+    for fact in net.adapters_in("connected"):
+        if fact.data.get("slow_cable"):
+            yield Signal("cable", fact, "medium", "Un cable en buen estado va mucho más rápido.")
+
+
+def unstable_wifi(net: NetworkView) -> Iterator[Signal]:
+    for fact in net.of("event.wifi_drops"):
+        if fact.data["many"]:
+            yield Signal("unstable_wifi", fact, "medium", "Se ha cortado varias veces en poco rato.")
+            for ping in net.pings:
+                if ping.data["lost"]:
+                    yield Signal("unstable_wifi", ping, "medium", "Además se pierden respuestas.")
 
 
 def duplicate_address(net: NetworkView) -> Iterator[Signal]:
@@ -303,7 +331,7 @@ def broken_proxy(net: NetworkView) -> Iterator[Signal]:
 # --- Consecuencias: encajan con una causa ya propuesta, pero no la proponen ---
 
 NO_CONNECTION = (
-    "no_adapter", "disabled", "disconnected", "no_dhcp", "duplicate", "wrong_ip", "no_gateway",
+    "no_adapter", "driver", "disabled", "disconnected", "no_dhcp", "duplicate", "wrong_ip", "no_gateway",
     "router",
 )
 
@@ -358,6 +386,9 @@ CONNECTIVITY = Incident(
         Rule("C01", no_adapter),
         Rule("C02", disabled_adapter),
         Rule("C03", disconnected_adapter),
+        Rule("C04", broken_driver),
+        Rule("C05", unstable_wifi),
+        Rule("C07", slow_cable),
         Rule("C09", automatic_address),
         Rule("C10", duplicate_address),
         Rule("C11", wrong_fixed_address),

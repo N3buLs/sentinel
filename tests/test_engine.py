@@ -89,6 +89,7 @@ HEALTHY = {
     "net.proxy": [proxy(enabled=False)],
     "service.detail": [service("Dhcp"), service("Dnscache")],
     "event.service_errors": [],
+    "event.wifi_drops": [],
 }
 
 DEAD_DNS = [dns("timeout", 7000), dns("timeout", 7000, name="www.microsoft.com")]
@@ -166,12 +167,23 @@ def test_same_facts_give_the_same_result():
 
 OFF, UNPLUGGED = adapter(admin=2, media=2), adapter(media=2)
 OTHER_DNS = dns(server="1.1.1.1")
+DRIVER = {"name": "Tarjeta", "physical": True, "problem": 10}
+
+
+def drop(sleeping=False):
+    return {"time": NOW, "sleeping": sleeping}
+
 
 FIRES = [
     ("C01", CONFIRMED, broken, {"net_adapters": [], "net_devices": [], "net_ip_config": []}),
     ("C01", PROBABLE, broken, {"net_adapters": [], "net_ip_config": []}),
     ("C02", CONFIRMED, broken, {"net_adapters": [OFF], "net_ip_config": []}),
     ("C03", CONFIRMED, broken, {"net_adapters": [UNPLUGGED], "net_ip_config": []}),
+    ("C04", PROBABLE, broken, {
+        "net_adapters": [UNPLUGGED], "net_ip_config": [], "net_devices": [DRIVER],
+    }),
+    ("C05", PROBABLE, diagnose, {"event_wifi_drops": [drop()] * 4}),
+    ("C07", PROBABLE, diagnose, {"net_adapters": [adapter(medium=14) | {"speed_mbps": 10}]}),
     ("C09", CONFIRMED, broken, {"net_ip_config": [ip("169.254.1.2", gateways=())]}),
     ("C10", CONFIRMED, broken, {"net_ip_config": [ip(state=2)]}),
     ("C11", CONFIRMED, broken, {"net_ip_config": [ip("10.0.0.5", dhcp=False)]}),
@@ -213,6 +225,11 @@ DOES_NOT_FIRE = {
     "C01 si hay tarjeta": {},
     "C02 si hay otro adaptador conectado": {"net_adapters": [adapter(), OFF]},
     "C03 si hay otro adaptador conectado": {"net_adapters": [adapter(), UNPLUGGED]},
+    "C04 si hay otro adaptador conectado": {"net_devices": [DRIVER]},
+    "C05 si se corta pocas veces": {"event_wifi_drops": [drop()] * 3},
+    "C05 si es al suspender el equipo": {"event_wifi_drops": [drop(sleeping=True)] * 9},
+    "C07 si el cable va a 100": {"net_adapters": [adapter(medium=14) | {"speed_mbps": 100}]},
+    "C07 si no se sabe la velocidad": {"net_adapters": [adapter(medium=14)]},
     "C09 si además tiene una dirección buena": {"net_ip_config": [ip() | {"addresses": [
         {"address": "169.254.1.2", "prefix": 16, "state": 4},
         {"address": "192.168.1.34", "prefix": 24, "state": 4},
@@ -396,6 +413,7 @@ OPTIONS = {
     "net.proxy": [None, [proxy(enabled=False)], [proxy()], [proxy(status="timeout")]],
     "service.detail": [None, [service("Dhcp")], [service("Dhcp", running=False)],
                        [service("WlanSvc", running=False)], [service("nsi", running=False)]],
+    "event.wifi_drops": [None, [], [drop()] * 5],
     "event.service_errors": [None, [], [{"service": "Dhcp", "event": 7000, "time": NOW}]],
 }
 

@@ -140,7 +140,7 @@ function prepararPantallaAnalisis() {
   $('#agentes').innerHTML = '';
   cambiarBotonDetalles(false);
   // los ejemplos ya están grabados: ahí los agentes no deciden nada
-  $('#nota-agentes').textContent = leeElEquipo(casoElegido)
+  $('#nota-agentes').textContent = enAplicacion
     ? ' Cada agente decide qué comprobar según lo que encuentra.'
     : '';
 
@@ -244,7 +244,7 @@ function mostrarAnalisis() {
   const peticion = {
     texto: $('#descripcion').value.trim() || CASOS[casoElegido].descripcion,
     tipo: CASOS[casoElegido].clave,
-    pagina: leeElEquipo(casoElegido) ? $('#pagina').value : '',
+    pagina: $('#campo-pagina').hidden ? '' : $('#pagina').value,
     ejemplo: ejemploQueToca(casoElegido),
   };
   pararAnalisis = analizar(peticion, { alRecibir: recibirAvance, alTerminar: recibirResultado });

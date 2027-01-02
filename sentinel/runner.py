@@ -1,6 +1,6 @@
 """Ejecuta las investigaciones en segundo plano, para que la ventana no se congele.
 
-Conectividad lee el equipo de verdad. Rendimiento todavía repite un escenario simulado.
+Cada una tiene su propio hilo y va avisando a la página de lo que hace.
 """
 
 import asyncio
@@ -14,17 +14,13 @@ from .agents import AiHelper
 from .domain import IncidentType, Investigation, InvestigationStatus
 from .events import Event, EventLog, EventType
 from .incidents import PLANS
-from .jobs import Job, RealJob, SimulatedJob
-from .scenarios import load_scenario
+from .jobs import Job
 from .tools.page import clean_page
 
 logger = logging.getLogger(__name__)
 
 # Lo que se hace después de consultar, en orden.
 FINAL_PHASES = ("correlating", "evaluating", "reporting")
-
-# Lo que todavía no lee el equipo, con el escenario que se enseña mientras tanto.
-SIMULATED = {IncidentType.PERFORMANCE: "cpu"}
 
 
 # --- Una investigación ---
@@ -78,7 +74,6 @@ class _Run:
         await self._job.investigate(self.log.add)
         for phase in FINAL_PHASES:
             self.log.add(EventType.INVESTIGATION_PHASE, phase=phase)
-            await asyncio.sleep(self._job.phase_seconds)
         return await self._job.finish()
 
 
@@ -96,13 +91,11 @@ class Runner:
         self, description: str, incident: str, page: str = "", ai: AiHelper | None = None
     ) -> str:
         incident_type = IncidentType(incident)
-        now = datetime.now(UTC)
+        if incident_type not in PLANS:
+            raise ValueError(f"todavía no se puede analizar {incident_type}")
         id = f"INV-{next(self._numbers):04d}"
-        # La página y el escenario se comprueban antes de parar la anterior.
-        if incident_type in PLANS:
-            job = RealJob(id, description, incident_type, now, clean_page(page), ai)
-        else:
-            job = SimulatedJob(id, description, load_scenario(SIMULATED[incident_type]), now)
+        # La página se comprueba antes de parar la anterior.
+        job = Job(id, description, incident_type, datetime.now(UTC), clean_page(page), ai)
         self.cancel_all()
         self._runs[id] = _Run(job, self._listener)
         return id

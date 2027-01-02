@@ -90,8 +90,8 @@ def first_round(page: str | None) -> list[AgentTask]:
         AgentTask("network", "Comprobando router, salida y DNS...", tuple(network)),
         AgentTask(
             "event",
-            "Leyendo eventos de los servicios de red...",
-            ((Step(Request("event.service_errors")),),),
+            "Leyendo errores de red y cortes del wifi...",
+            ((Step(Request("event.service_errors")), Step(Request("event.wifi_drops"))),),
         ),
         AgentTask(
             "system", "Revisando los servicios de red...", ((Step(Request("service.detail")),),)

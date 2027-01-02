@@ -174,6 +174,7 @@ const EJEMPLOS = {
           "subject": "Wi-Fi",
           "data": {
             "state": "connected",
+            "slow_cable": false,
             "medium": "wifi",
             "description": "Tarjeta Wi-Fi"
           },
@@ -192,6 +193,7 @@ const EJEMPLOS = {
           "subject": "Ethernet",
           "data": {
             "state": "disconnected",
+            "slow_cable": false,
             "medium": "cable",
             "description": "Tarjeta de cable"
           },
@@ -714,6 +716,7 @@ const EJEMPLOS = {
           "subject": "Wi-Fi",
           "data": {
             "state": "connected",
+            "slow_cable": false,
             "medium": "wifi",
             "description": "Tarjeta Wi-Fi"
           },
@@ -732,6 +735,7 @@ const EJEMPLOS = {
           "subject": "Ethernet",
           "data": {
             "state": "disconnected",
+            "slow_cable": false,
             "medium": "cable",
             "description": "Tarjeta de cable"
           },
@@ -1043,7 +1047,7 @@ const EJEMPLOS = {
   },
   "cpu": {
     "tareas": {
-      "system": "Midiendo CPU, memoria, disco y procesos...",
+      "system": "Midiendo procesador, memoria, disco y programas...",
       "event": "Leyendo errores de disco y bloqueos..."
     },
     "investigacion": {
@@ -1054,11 +1058,11 @@ const EJEMPLOS = {
       "mode": "rules",
       "source": "simulated",
       "started_at": "2026-12-28T10:24:00Z",
-      "finished_at": "2026-12-28T10:24:12.100000Z",
+      "finished_at": "2026-12-28T10:24:11.400000Z",
       "runs": [
         {
           "id": "R1",
-          "tool": "system.cpu_memory",
+          "tool": "system.load",
           "agent": "system",
           "params": {},
           "status": "ok",
@@ -1068,7 +1072,7 @@ const EJEMPLOS = {
         },
         {
           "id": "R2",
-          "tool": "system.top_processes",
+          "tool": "system.processes",
           "agent": "system",
           "params": {},
           "status": "ok",
@@ -1078,30 +1082,32 @@ const EJEMPLOS = {
         },
         {
           "id": "R3",
-          "tool": "system.disk_activity",
+          "tool": "system.disk",
           "agent": "system",
           "params": {},
           "status": "ok",
           "source": "simulated",
           "started_at": "2026-12-28T10:24:06Z",
-          "duration_ms": 1300
+          "duration_ms": 900
         },
         {
           "id": "R4",
-          "tool": "system.disk_space",
+          "tool": "system.uptime",
           "agent": "system",
           "params": {},
           "status": "ok",
           "source": "simulated",
-          "started_at": "2026-12-28T10:24:07.300000Z",
-          "duration_ms": 900
+          "started_at": "2026-12-28T10:24:06.900000Z",
+          "duration_ms": 600
         },
         {
           "id": "R5",
           "tool": "event.disk_errors",
           "agent": "event",
-          "params": {},
-          "status": "ok",
+          "params": {
+            "days": 7
+          },
+          "status": "empty",
           "source": "simulated",
           "started_at": "2026-12-28T10:24:00Z",
           "duration_ms": 2300
@@ -1110,8 +1116,10 @@ const EJEMPLOS = {
           "id": "R6",
           "tool": "event.app_hangs",
           "agent": "event",
-          "params": {},
-          "status": "ok",
+          "params": {
+            "hours": 24
+          },
+          "status": "empty",
           "source": "simulated",
           "started_at": "2026-12-28T10:24:02.300000Z",
           "duration_ms": 1700
@@ -1121,15 +1129,16 @@ const EJEMPLOS = {
         {
           "id": "F1",
           "kind": "cpu.usage",
-          "subject": "CPU",
+          "subject": "Procesador",
           "data": {
-            "percent": 91,
-            "seconds": 10
+            "percent": 93,
+            "high": true,
+            "peak": false
           },
           "category": "metric",
-          "label": "Uso de CPU",
-          "text": "CPU al 91 % durante 10 segundos",
-          "read_from": "Contadores de rendimiento (CIM)",
+          "label": "Uso del procesador",
+          "text": "Procesador al 93 % de media",
+          "read_from": "Contadores de rendimiento",
           "relevant": true,
           "run_id": "R1",
           "observed_at": "2026-12-28T10:24:04.100000Z",
@@ -1138,14 +1147,15 @@ const EJEMPLOS = {
         {
           "id": "F2",
           "kind": "cpu.queue",
-          "subject": "CPU",
+          "subject": "Procesador",
           "data": {
-            "waiting": 14
+            "waiting": 14,
+            "high": true
           },
           "category": "metric",
-          "label": "Cola del procesador",
-          "text": "14 tareas en espera",
-          "read_from": "Contadores de rendimiento (CIM)",
+          "label": "Tareas en espera",
+          "text": "14 tareas esperando al procesador",
+          "read_from": "Contadores de rendimiento",
           "relevant": true,
           "run_id": "R1",
           "observed_at": "2026-12-28T10:24:04.100000Z",
@@ -1154,15 +1164,17 @@ const EJEMPLOS = {
         {
           "id": "F3",
           "kind": "memory.available",
-          "subject": "RAM",
+          "subject": "Memoria",
           "data": {
-            "free_gb": 9.1,
-            "total_gb": 15.7
+            "free_mb": 9300,
+            "total_mb": 16086,
+            "low": false,
+            "paging": false
           },
           "category": "metric",
-          "label": "Memoria disponible",
+          "label": "Memoria libre",
           "text": "9,1 GB libres de 15,7 GB",
-          "read_from": "Memoria del sistema (CIM)",
+          "read_from": "Contadores de rendimiento",
           "relevant": false,
           "run_id": "R1",
           "observed_at": "2026-12-28T10:24:04.100000Z",
@@ -1170,81 +1182,199 @@ const EJEMPLOS = {
         },
         {
           "id": "F4",
-          "kind": "process.usage",
-          "subject": "UpdateService.exe",
+          "kind": "disk.activity",
+          "subject": "Disco",
           "data": {
-            "cpu_percent": 78
+            "percent": 6,
+            "busy": false,
+            "queue": false
+          },
+          "category": "metric",
+          "label": "Actividad del disco",
+          "text": "Disco ocupado el 6 % del tiempo",
+          "read_from": "Contadores de rendimiento",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F5",
+          "kind": "disk.latency",
+          "subject": "Disco",
+          "data": {
+            "latency_ms": 1.2,
+            "slow": false
+          },
+          "category": "metric",
+          "label": "Respuesta del disco",
+          "text": "El disco tarda 1,2 ms de media",
+          "read_from": "Contadores de rendimiento",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F6",
+          "kind": "process.cpu",
+          "subject": "UpdateService",
+          "data": {
+            "value": 78.0,
+            "leads": true
           },
           "category": "process",
-          "label": "Proceso con más consumo",
-          "text": "UpdateService.exe usa el 78 % de la CPU",
-          "read_from": "Lista de procesos (CIM)",
+          "label": "Programa que más procesador usa",
+          "text": "UpdateService usa el 78 % del procesador",
+          "read_from": "Lista de procesos",
           "relevant": true,
           "run_id": "R2",
           "observed_at": "2026-12-28T10:24:06Z",
           "occurred_at": null
         },
         {
-          "id": "F5",
-          "kind": "disk.activity",
-          "subject": "C:",
+          "id": "F7",
+          "kind": "process.cpu",
+          "subject": "chrome",
           "data": {
-            "busy_percent": 6
+            "value": 6.0,
+            "leads": false
           },
-          "category": "metric",
-          "label": "Actividad del disco",
-          "text": "Disco al 6 % de actividad",
-          "read_from": "Contadores de disco (CIM)",
+          "category": "process",
+          "label": "Programa que más procesador usa",
+          "text": "chrome usa el 6 % del procesador",
+          "read_from": "Lista de procesos",
           "relevant": false,
-          "run_id": "R3",
-          "observed_at": "2026-12-28T10:24:07.300000Z",
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
           "occurred_at": null
         },
         {
-          "id": "F6",
+          "id": "F8",
+          "kind": "process.memory",
+          "subject": "chrome",
+          "data": {
+            "value": 2100.0,
+            "leads": false
+          },
+          "category": "process",
+          "label": "Programa que más memoria usa",
+          "text": "chrome usa 2,1 GB de memoria",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F9",
+          "kind": "process.memory",
+          "subject": "UpdateService",
+          "data": {
+            "value": 310.0,
+            "leads": false
+          },
+          "category": "process",
+          "label": "Programa que más memoria usa",
+          "text": "UpdateService usa 310 MB de memoria",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F10",
+          "kind": "process.own",
+          "subject": "SENTINEL",
+          "data": {
+            "value": 1.0
+          },
+          "category": "process",
+          "label": "Lo que usa SENTINEL",
+          "text": "El análisis usa el 1 % del procesador",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F11",
           "kind": "disk.space",
           "subject": "C:",
           "data": {
-            "free_gb": 312
+            "free_gb": 312.0,
+            "percent": 66,
+            "low": false,
+            "very_low": false
           },
           "category": "metric",
           "label": "Espacio libre",
-          "text": "312 GB libres en C:",
-          "read_from": "Volúmenes (CIM)",
+          "text": "312 GB libres en C: (66 %)",
+          "read_from": "Discos",
           "relevant": false,
-          "run_id": "R4",
-          "observed_at": "2026-12-28T10:24:08.200000Z",
+          "run_id": "R3",
+          "observed_at": "2026-12-28T10:24:06.900000Z",
           "occurred_at": null
         },
         {
-          "id": "F7",
-          "kind": "event.disk_error",
-          "subject": "Discos",
+          "id": "F12",
+          "kind": "disk.health",
+          "subject": "Disco SSD",
           "data": {
-            "count": 0,
-            "days": 7
+            "healthy": true,
+            "mechanical": false
           },
+          "category": "configuration",
+          "label": "Salud del disco",
+          "text": "Disco SSD: Windows lo ve sano",
+          "read_from": "Discos",
+          "relevant": false,
+          "run_id": "R3",
+          "observed_at": "2026-12-28T10:24:06.900000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F13",
+          "kind": "system.uptime",
+          "subject": "Windows",
+          "data": {
+            "minutes": 1560,
+            "starting": false
+          },
+          "category": "configuration",
+          "label": "Tiempo desde el último reinicio",
+          "text": "Windows se reinició hace 1 día",
+          "read_from": "Sistema",
+          "relevant": false,
+          "run_id": "R4",
+          "observed_at": "2026-12-28T10:24:07.500000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F14",
+          "kind": "event.no_disk_errors",
+          "subject": "Discos",
+          "data": {},
           "category": "event",
           "label": "Errores de disco",
-          "text": "Sin errores en 7 días",
-          "read_from": "Registro «Sistema»",
+          "text": "Sin errores de disco en 7 días",
+          "read_from": "Eventos de disco",
           "relevant": false,
           "run_id": "R5",
           "observed_at": "2026-12-28T10:24:02.300000Z",
           "occurred_at": null
         },
         {
-          "id": "F8",
-          "kind": "event.app_hang",
+          "id": "F15",
+          "kind": "event.no_app_hangs",
           "subject": "Programas",
-          "data": {
-            "count": 0,
-            "hours": 24
-          },
+          "data": {},
           "category": "event",
           "label": "Programas bloqueados",
-          "text": "Ninguno en 24 horas",
-          "read_from": "Registro «Aplicación»",
+          "text": "Ningún programa bloqueado en 24 horas",
+          "read_from": "Eventos de programas",
           "relevant": false,
           "run_id": "R6",
           "observed_at": "2026-12-28T10:24:04Z",
@@ -1254,79 +1384,69 @@ const EJEMPLOS = {
       "hypotheses": [
         {
           "id": "H1",
-          "title": "Un proceso satura la CPU",
+          "title": "Un programa está ocupando el procesador",
           "origin": "rule",
-          "status": "supported",
+          "status": "confirmed",
           "confidence": "high",
-          "confidence_reason": "Alta: la CPU y la lista de procesos coinciden, y memoria y disco quedan descartados.",
+          "confidence_reason": "Confirmada: ha superado su prueba.",
           "links": [
+            {
+              "fact_id": "F6",
+              "relation": "supports",
+              "strength": "strong",
+              "rule_id": "R02",
+              "explanation": "Usa más de la mitad del procesador."
+            },
             {
               "fact_id": "F1",
               "relation": "supports",
               "strength": "strong",
-              "rule_id": "R01",
-              "explanation": "La CPU está por encima del 85 %."
-            },
-            {
-              "fact_id": "F2",
-              "relation": "supports",
-              "strength": "strong",
-              "rule_id": "R01",
-              "explanation": "Hay tareas esperando a la CPU."
-            },
-            {
-              "fact_id": "F4",
-              "relation": "supports",
-              "strength": "strong",
               "rule_id": "R02",
-              "explanation": "Un solo proceso usa más de la mitad de la CPU."
+              "explanation": "El procesador está al límite."
             }
           ]
         }
       ],
-      "pending_checks": [
-        {
-          "hypothesis_id": "H1",
-          "description": "ver si el equipo mejora cuando ese proceso termina.",
-          "tool": null
-        }
-      ],
+      "pending_checks": [],
       "limitations": [
         {
           "subject": "El motivo del consumo",
-          "reason": "No se sabe todavía por qué el proceso consume tanto.",
+          "reason": "No se sabe por qué el programa necesita tanto.",
           "run_id": null
         }
       ],
       "diagnosis": {
-        "level": "probable_cause",
-        "title": "Consumo excesivo de CPU",
-        "summary": "Un proceso en segundo plano está utilizando una cantidad elevada de recursos del procesador.",
+        "level": "confirmed_cause",
+        "title": "Un programa está ocupando el procesador",
+        "summary": "Un solo programa usa más de la mitad del procesador y deja poco para los demás.",
         "next_steps": [
-          "Esperar unos 15 minutos: puede ser una actualización en marcha.",
-          "Si continúa, reiniciar el equipo y repetir el diagnóstico.",
-          "Si vuelve a ocurrir, averiguar a qué programa pertenece el proceso."
+          "Guardar el trabajo, cerrar ese programa y volver a abrirlo.",
+          "Verlo en el Administrador de tareas (Ctrl + Mayús + Esc).",
+          "Si vuelve a pasar, actualizar el programa."
         ],
         "ruled_out": [
           "F3",
+          "F4",
           "F5",
-          "F6",
-          "F7",
-          "F8"
+          "F11",
+          "F12",
+          "F13",
+          "F14",
+          "F15"
         ],
         "coverage": "full",
         "severity": "high",
-        "severity_reason": "Alto: afecta al uso normal del equipo y sigue ocurriendo.",
+        "severity_reason": "Alto: el equipo está al límite y cuesta usarlo.",
         "fault_area": null,
         "hypothesis_ids": [
           "H1"
         ],
-        "detail": "El proceso «UpdateService.exe» usa el 78 % de la CPU de forma sostenida, lo que puede estar provocando la lentitud.",
-        "proof": null,
+        "detail": "Ha sido el primero en todas las muestras. En las evidencias se ve cuál es.",
+        "proof": "El procesador está al límite y ese programa usa más de la mitad.",
         "metrics": [
           {
             "kind": "cpu",
-            "name": "Consumo del proceso",
+            "name": "Consumo del programa",
             "value": "78 %"
           },
           {
@@ -1491,6 +1611,7 @@ const EJEMPLOS = {
           "subject": "Wi-Fi",
           "data": {
             "state": "disabled",
+            "slow_cable": false,
             "medium": "wifi",
             "description": "Tarjeta Wi-Fi"
           },
@@ -1721,6 +1842,384 @@ const EJEMPLOS = {
       "ai": null
     }
   },
+  "desahogado": {
+    "tareas": {
+      "system": "Midiendo procesador, memoria, disco y programas...",
+      "event": "Leyendo errores de disco y bloqueos..."
+    },
+    "investigacion": {
+      "id": "desahogado",
+      "description": "Ejemplo",
+      "incident_type": "performance",
+      "status": "completed",
+      "mode": "rules",
+      "source": "simulated",
+      "started_at": "2026-12-28T10:24:00Z",
+      "finished_at": "2026-12-28T10:24:11.400000Z",
+      "runs": [
+        {
+          "id": "R1",
+          "tool": "system.load",
+          "agent": "system",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 4100
+        },
+        {
+          "id": "R2",
+          "tool": "system.processes",
+          "agent": "system",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:04.100000Z",
+          "duration_ms": 1900
+        },
+        {
+          "id": "R3",
+          "tool": "system.disk",
+          "agent": "system",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:06Z",
+          "duration_ms": 900
+        },
+        {
+          "id": "R4",
+          "tool": "system.uptime",
+          "agent": "system",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:06.900000Z",
+          "duration_ms": 600
+        },
+        {
+          "id": "R5",
+          "tool": "event.disk_errors",
+          "agent": "event",
+          "params": {
+            "days": 7
+          },
+          "status": "empty",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 2300
+        },
+        {
+          "id": "R6",
+          "tool": "event.app_hangs",
+          "agent": "event",
+          "params": {
+            "hours": 24
+          },
+          "status": "empty",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:02.300000Z",
+          "duration_ms": 1700
+        }
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "kind": "cpu.usage",
+          "subject": "Procesador",
+          "data": {
+            "percent": 10,
+            "high": false,
+            "peak": false
+          },
+          "category": "metric",
+          "label": "Uso del procesador",
+          "text": "Procesador al 10 % de media",
+          "read_from": "Contadores de rendimiento",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F2",
+          "kind": "cpu.queue",
+          "subject": "Procesador",
+          "data": {
+            "waiting": 0,
+            "high": false
+          },
+          "category": "metric",
+          "label": "Tareas en espera",
+          "text": "0 tareas esperando al procesador",
+          "read_from": "Contadores de rendimiento",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F3",
+          "kind": "memory.available",
+          "subject": "Memoria",
+          "data": {
+            "free_mb": 8800,
+            "total_mb": 16086,
+            "low": false,
+            "paging": false
+          },
+          "category": "metric",
+          "label": "Memoria libre",
+          "text": "8,6 GB libres de 15,7 GB",
+          "read_from": "Contadores de rendimiento",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F4",
+          "kind": "disk.activity",
+          "subject": "Disco",
+          "data": {
+            "percent": 4,
+            "busy": false,
+            "queue": false
+          },
+          "category": "metric",
+          "label": "Actividad del disco",
+          "text": "Disco ocupado el 4 % del tiempo",
+          "read_from": "Contadores de rendimiento",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F5",
+          "kind": "disk.latency",
+          "subject": "Disco",
+          "data": {
+            "latency_ms": 1.2,
+            "slow": false
+          },
+          "category": "metric",
+          "label": "Respuesta del disco",
+          "text": "El disco tarda 1,2 ms de media",
+          "read_from": "Contadores de rendimiento",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F6",
+          "kind": "process.cpu",
+          "subject": "chrome",
+          "data": {
+            "value": 3.0,
+            "leads": true
+          },
+          "category": "process",
+          "label": "Programa que más procesador usa",
+          "text": "chrome usa el 3 % del procesador",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F7",
+          "kind": "process.cpu",
+          "subject": "Code",
+          "data": {
+            "value": 2.0,
+            "leads": false
+          },
+          "category": "process",
+          "label": "Programa que más procesador usa",
+          "text": "Code usa el 2 % del procesador",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F8",
+          "kind": "process.memory",
+          "subject": "chrome",
+          "data": {
+            "value": 1500.0,
+            "leads": false
+          },
+          "category": "process",
+          "label": "Programa que más memoria usa",
+          "text": "chrome usa 1,5 GB de memoria",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F9",
+          "kind": "process.memory",
+          "subject": "Code",
+          "data": {
+            "value": 900.0,
+            "leads": false
+          },
+          "category": "process",
+          "label": "Programa que más memoria usa",
+          "text": "Code usa 900 MB de memoria",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F10",
+          "kind": "process.own",
+          "subject": "SENTINEL",
+          "data": {
+            "value": 1.0
+          },
+          "category": "process",
+          "label": "Lo que usa SENTINEL",
+          "text": "El análisis usa el 1 % del procesador",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F11",
+          "kind": "disk.space",
+          "subject": "C:",
+          "data": {
+            "free_gb": 312.0,
+            "percent": 66,
+            "low": false,
+            "very_low": false
+          },
+          "category": "metric",
+          "label": "Espacio libre",
+          "text": "312 GB libres en C: (66 %)",
+          "read_from": "Discos",
+          "relevant": false,
+          "run_id": "R3",
+          "observed_at": "2026-12-28T10:24:06.900000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F12",
+          "kind": "disk.health",
+          "subject": "Disco SSD",
+          "data": {
+            "healthy": true,
+            "mechanical": false
+          },
+          "category": "configuration",
+          "label": "Salud del disco",
+          "text": "Disco SSD: Windows lo ve sano",
+          "read_from": "Discos",
+          "relevant": false,
+          "run_id": "R3",
+          "observed_at": "2026-12-28T10:24:06.900000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F13",
+          "kind": "system.uptime",
+          "subject": "Windows",
+          "data": {
+            "minutes": 1560,
+            "starting": false
+          },
+          "category": "configuration",
+          "label": "Tiempo desde el último reinicio",
+          "text": "Windows se reinició hace 1 día",
+          "read_from": "Sistema",
+          "relevant": false,
+          "run_id": "R4",
+          "observed_at": "2026-12-28T10:24:07.500000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F14",
+          "kind": "event.no_disk_errors",
+          "subject": "Discos",
+          "data": {},
+          "category": "event",
+          "label": "Errores de disco",
+          "text": "Sin errores de disco en 7 días",
+          "read_from": "Eventos de disco",
+          "relevant": false,
+          "run_id": "R5",
+          "observed_at": "2026-12-28T10:24:02.300000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F15",
+          "kind": "event.no_app_hangs",
+          "subject": "Programas",
+          "data": {},
+          "category": "event",
+          "label": "Programas bloqueados",
+          "text": "Ningún programa bloqueado en 24 horas",
+          "read_from": "Eventos de programas",
+          "relevant": false,
+          "run_id": "R6",
+          "observed_at": "2026-12-28T10:24:04Z",
+          "occurred_at": null
+        }
+      ],
+      "hypotheses": [],
+      "pending_checks": [],
+      "limitations": [
+        {
+          "subject": "El momento de la lentitud",
+          "reason": "No ocurría durante el análisis, que mide unos segundos.",
+          "run_id": null
+        }
+      ],
+      "diagnosis": {
+        "level": "ruled_out",
+        "title": "Ahora mismo el equipo va desahogado",
+        "summary": "Ni el procesador, ni la memoria, ni el disco están al límite en este momento.",
+        "next_steps": [
+          "Repetir el diagnóstico justo cuando el equipo vaya lento.",
+          "Mirar en las evidencias qué programas consumen más.",
+          "Si solo va lento internet, elegir el diagnóstico de Conectividad."
+        ],
+        "ruled_out": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F11",
+          "F12",
+          "F13",
+          "F14",
+          "F15"
+        ],
+        "coverage": "full",
+        "severity": null,
+        "severity_reason": null,
+        "fault_area": null,
+        "hypothesis_ids": [],
+        "detail": null,
+        "proof": null,
+        "metrics": []
+      },
+      "ai": null
+    }
+  },
   "dns": {
     "tareas": {
       "network": "Comprobando router, salida y DNS...",
@@ -1886,6 +2385,7 @@ const EJEMPLOS = {
           "subject": "Wi-Fi",
           "data": {
             "state": "connected",
+            "slow_cable": false,
             "medium": "wifi",
             "description": "Tarjeta Wi-Fi"
           },
@@ -1904,6 +2404,7 @@ const EJEMPLOS = {
           "subject": "Ethernet",
           "data": {
             "state": "disconnected",
+            "slow_cable": false,
             "medium": "cable",
             "description": "Tarjeta de cable"
           },
@@ -2439,6 +2940,7 @@ const EJEMPLOS = {
           "subject": "Wi-Fi",
           "data": {
             "state": "connected",
+            "slow_cable": false,
             "medium": "wifi",
             "description": "Tarjeta Wi-Fi"
           },
@@ -2457,6 +2959,7 @@ const EJEMPLOS = {
           "subject": "Ethernet",
           "data": {
             "state": "disconnected",
+            "slow_cable": false,
             "medium": "cable",
             "description": "Tarjeta de cable"
           },
@@ -2803,6 +3306,432 @@ const EJEMPLOS = {
       "ai": null
     }
   },
+  "memoria": {
+    "tareas": {
+      "system": "Midiendo procesador, memoria, disco y programas...",
+      "event": "Leyendo errores de disco y bloqueos..."
+    },
+    "investigacion": {
+      "id": "memoria",
+      "description": "Ejemplo",
+      "incident_type": "performance",
+      "status": "completed",
+      "mode": "rules",
+      "source": "simulated",
+      "started_at": "2026-12-28T10:24:00Z",
+      "finished_at": "2026-12-28T10:24:11.400000Z",
+      "runs": [
+        {
+          "id": "R1",
+          "tool": "system.load",
+          "agent": "system",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 4100
+        },
+        {
+          "id": "R2",
+          "tool": "system.processes",
+          "agent": "system",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:04.100000Z",
+          "duration_ms": 1900
+        },
+        {
+          "id": "R3",
+          "tool": "system.disk",
+          "agent": "system",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:06Z",
+          "duration_ms": 900
+        },
+        {
+          "id": "R4",
+          "tool": "system.uptime",
+          "agent": "system",
+          "params": {},
+          "status": "ok",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:06.900000Z",
+          "duration_ms": 600
+        },
+        {
+          "id": "R5",
+          "tool": "event.disk_errors",
+          "agent": "event",
+          "params": {
+            "days": 7
+          },
+          "status": "empty",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:00Z",
+          "duration_ms": 2300
+        },
+        {
+          "id": "R6",
+          "tool": "event.app_hangs",
+          "agent": "event",
+          "params": {
+            "hours": 24
+          },
+          "status": "empty",
+          "source": "simulated",
+          "started_at": "2026-12-28T10:24:02.300000Z",
+          "duration_ms": 1700
+        }
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "kind": "cpu.usage",
+          "subject": "Procesador",
+          "data": {
+            "percent": 32,
+            "high": false,
+            "peak": false
+          },
+          "category": "metric",
+          "label": "Uso del procesador",
+          "text": "Procesador al 32 % de media",
+          "read_from": "Contadores de rendimiento",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F2",
+          "kind": "cpu.queue",
+          "subject": "Procesador",
+          "data": {
+            "waiting": 2,
+            "high": false
+          },
+          "category": "metric",
+          "label": "Tareas en espera",
+          "text": "2 tareas esperando al procesador",
+          "read_from": "Contadores de rendimiento",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F3",
+          "kind": "memory.available",
+          "subject": "Memoria",
+          "data": {
+            "free_mb": 1100,
+            "total_mb": 16086,
+            "low": true,
+            "paging": true
+          },
+          "category": "metric",
+          "label": "Memoria libre",
+          "text": "1,1 GB libres de 15,7 GB",
+          "read_from": "Contadores de rendimiento",
+          "relevant": true,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F4",
+          "kind": "disk.activity",
+          "subject": "Disco",
+          "data": {
+            "percent": 22,
+            "busy": false,
+            "queue": false
+          },
+          "category": "metric",
+          "label": "Actividad del disco",
+          "text": "Disco ocupado el 22 % del tiempo",
+          "read_from": "Contadores de rendimiento",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F5",
+          "kind": "disk.latency",
+          "subject": "Disco",
+          "data": {
+            "latency_ms": 1.2,
+            "slow": false
+          },
+          "category": "metric",
+          "label": "Respuesta del disco",
+          "text": "El disco tarda 1,2 ms de media",
+          "read_from": "Contadores de rendimiento",
+          "relevant": false,
+          "run_id": "R1",
+          "observed_at": "2026-12-28T10:24:04.100000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F6",
+          "kind": "process.cpu",
+          "subject": "chrome",
+          "data": {
+            "value": 9.0,
+            "leads": true
+          },
+          "category": "process",
+          "label": "Programa que más procesador usa",
+          "text": "chrome usa el 9 % del procesador",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F7",
+          "kind": "process.cpu",
+          "subject": "Teams",
+          "data": {
+            "value": 4.0,
+            "leads": false
+          },
+          "category": "process",
+          "label": "Programa que más procesador usa",
+          "text": "Teams usa el 4 % del procesador",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F8",
+          "kind": "process.memory",
+          "subject": "chrome",
+          "data": {
+            "value": 6350.0,
+            "leads": false
+          },
+          "category": "process",
+          "label": "Programa que más memoria usa",
+          "text": "chrome usa 6,2 GB de memoria",
+          "read_from": "Lista de procesos",
+          "relevant": true,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F9",
+          "kind": "process.memory",
+          "subject": "Teams",
+          "data": {
+            "value": 1400.0,
+            "leads": false
+          },
+          "category": "process",
+          "label": "Programa que más memoria usa",
+          "text": "Teams usa 1,4 GB de memoria",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F10",
+          "kind": "process.disk",
+          "subject": "chrome",
+          "data": {
+            "value": 1.5,
+            "leads": false
+          },
+          "category": "process",
+          "label": "Programa que más disco usa",
+          "text": "chrome usa 1,5 MB por segundo",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F11",
+          "kind": "process.own",
+          "subject": "SENTINEL",
+          "data": {
+            "value": 1.0
+          },
+          "category": "process",
+          "label": "Lo que usa SENTINEL",
+          "text": "El análisis usa el 1 % del procesador",
+          "read_from": "Lista de procesos",
+          "relevant": false,
+          "run_id": "R2",
+          "observed_at": "2026-12-28T10:24:06Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F12",
+          "kind": "disk.space",
+          "subject": "C:",
+          "data": {
+            "free_gb": 312.0,
+            "percent": 66,
+            "low": false,
+            "very_low": false
+          },
+          "category": "metric",
+          "label": "Espacio libre",
+          "text": "312 GB libres en C: (66 %)",
+          "read_from": "Discos",
+          "relevant": false,
+          "run_id": "R3",
+          "observed_at": "2026-12-28T10:24:06.900000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F13",
+          "kind": "disk.health",
+          "subject": "Disco SSD",
+          "data": {
+            "healthy": true,
+            "mechanical": false
+          },
+          "category": "configuration",
+          "label": "Salud del disco",
+          "text": "Disco SSD: Windows lo ve sano",
+          "read_from": "Discos",
+          "relevant": false,
+          "run_id": "R3",
+          "observed_at": "2026-12-28T10:24:06.900000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F14",
+          "kind": "system.uptime",
+          "subject": "Windows",
+          "data": {
+            "minutes": 1560,
+            "starting": false
+          },
+          "category": "configuration",
+          "label": "Tiempo desde el último reinicio",
+          "text": "Windows se reinició hace 1 día",
+          "read_from": "Sistema",
+          "relevant": false,
+          "run_id": "R4",
+          "observed_at": "2026-12-28T10:24:07.500000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F15",
+          "kind": "event.no_disk_errors",
+          "subject": "Discos",
+          "data": {},
+          "category": "event",
+          "label": "Errores de disco",
+          "text": "Sin errores de disco en 7 días",
+          "read_from": "Eventos de disco",
+          "relevant": false,
+          "run_id": "R5",
+          "observed_at": "2026-12-28T10:24:02.300000Z",
+          "occurred_at": null
+        },
+        {
+          "id": "F16",
+          "kind": "event.no_app_hangs",
+          "subject": "Programas",
+          "data": {},
+          "category": "event",
+          "label": "Programas bloqueados",
+          "text": "Ningún programa bloqueado en 24 horas",
+          "read_from": "Eventos de programas",
+          "relevant": false,
+          "run_id": "R6",
+          "observed_at": "2026-12-28T10:24:04Z",
+          "occurred_at": null
+        }
+      ],
+      "hypotheses": [
+        {
+          "id": "H1",
+          "title": "Queda muy poca memoria libre",
+          "origin": "rule",
+          "status": "confirmed",
+          "confidence": "high",
+          "confidence_reason": "Confirmada: ha superado su prueba.",
+          "links": [
+            {
+              "fact_id": "F3",
+              "relation": "supports",
+              "strength": "strong",
+              "rule_id": "R08",
+              "explanation": "Queda menos del 10 % libre."
+            },
+            {
+              "fact_id": "F8",
+              "relation": "supports",
+              "strength": "medium",
+              "rule_id": "R08",
+              "explanation": "Ocupa una parte muy grande."
+            }
+          ]
+        }
+      ],
+      "pending_checks": [],
+      "limitations": [],
+      "diagnosis": {
+        "level": "confirmed_cause",
+        "title": "Queda muy poca memoria libre",
+        "summary": "Los programas abiertos ocupan casi toda la memoria del equipo.",
+        "next_steps": [
+          "Cerrar los programas y las pestañas que no se estén usando.",
+          "Empezar por los que más memoria usan: salen en las evidencias.",
+          "Si pasa a menudo, valorar ampliar la memoria."
+        ],
+        "ruled_out": [
+          "F1",
+          "F2",
+          "F4",
+          "F5",
+          "F12",
+          "F13",
+          "F14",
+          "F15",
+          "F16"
+        ],
+        "coverage": "full",
+        "severity": "high",
+        "severity_reason": "Alto: el equipo está al límite y cuesta usarlo.",
+        "fault_area": null,
+        "hypothesis_ids": [
+          "H1"
+        ],
+        "detail": "Cuando se acaba, Windows usa el disco en su lugar, que es mucho más lento.",
+        "proof": "No queda memoria y Windows está usando el disco en su lugar.",
+        "metrics": [
+          {
+            "kind": "cpu",
+            "name": "Memoria libre",
+            "value": "7 %"
+          },
+          {
+            "kind": "impact",
+            "name": "Impacto en el equipo",
+            "value": "Alto"
+          }
+        ]
+      },
+      "ai": null
+    }
+  },
   "proveedor": {
     "tareas": {
       "network": "Comprobando router, salida y DNS...",
@@ -2968,6 +3897,7 @@ const EJEMPLOS = {
           "subject": "Wi-Fi",
           "data": {
             "state": "connected",
+            "slow_cable": false,
             "medium": "wifi",
             "description": "Tarjeta Wi-Fi"
           },
@@ -2986,6 +3916,7 @@ const EJEMPLOS = {
           "subject": "Ethernet",
           "data": {
             "state": "disconnected",
+            "slow_cable": false,
             "medium": "cable",
             "description": "Tarjeta de cable"
           },
@@ -3505,6 +4436,7 @@ const EJEMPLOS = {
           "subject": "Wi-Fi",
           "data": {
             "state": "connected",
+            "slow_cable": false,
             "medium": "wifi",
             "description": "Tarjeta Wi-Fi"
           },
@@ -3523,6 +4455,7 @@ const EJEMPLOS = {
           "subject": "Ethernet",
           "data": {
             "state": "disconnected",
+            "slow_cable": false,
             "medium": "cable",
             "description": "Tarjeta de cable"
           },
@@ -4015,6 +4948,7 @@ const EJEMPLOS = {
           "subject": "Wi-Fi",
           "data": {
             "state": "connected",
+            "slow_cable": false,
             "medium": "wifi",
             "description": "Tarjeta Wi-Fi"
           },
@@ -4033,6 +4967,7 @@ const EJEMPLOS = {
           "subject": "Ethernet",
           "data": {
             "state": "disconnected",
+            "slow_cable": false,
             "medium": "cable",
             "description": "Tarjeta de cable"
           },
@@ -4684,6 +5619,7 @@ const EJEMPLOS = {
           "subject": "Wi-Fi",
           "data": {
             "state": "connected",
+            "slow_cable": false,
             "medium": "wifi",
             "description": "Tarjeta Wi-Fi"
           },
@@ -4702,6 +5638,7 @@ const EJEMPLOS = {
           "subject": "Ethernet",
           "data": {
             "state": "disconnected",
+            "slow_cable": false,
             "medium": "cable",
             "description": "Tarjeta de cable"
           },

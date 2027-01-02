@@ -8,11 +8,12 @@ import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from .jobs import SIMULATED_PHASE_SECONDS
 from .runner import FINAL_PHASES
 from .scenarios import FOLDER, load_scenario
 
 TARGET = Path(__file__).resolve().parent.parent / "frontend" / "js" / "datos" / "ejemplos.js"
+
+PHASE_SECONDS = 1.3  # lo que dura cada fase final: MS_FASE, en navegador.js
 
 # Fecha fija: así el archivo solo cambia cuando cambia un escenario.
 STARTED_AT = datetime(2026, 12, 28, 10, 24, tzinfo=UTC)
@@ -38,7 +39,7 @@ def build() -> str:
         scenario = load_scenario(name)
         # El nombre del escenario hace de identificador: #/resultado/dns
         investigation = scenario.investigate(name, "Ejemplo", STARTED_AT)
-        final_phases = timedelta(seconds=len(FINAL_PHASES) * SIMULATED_PHASE_SECONDS)
+        final_phases = timedelta(seconds=len(FINAL_PHASES) * PHASE_SECONDS)
         investigation = investigation.model_copy(
             update={"finished_at": investigation.finished_at + final_phases}
         )

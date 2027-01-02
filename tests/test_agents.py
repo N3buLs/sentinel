@@ -27,6 +27,8 @@ from sentinel.tools.registry import ToolResult, make_facts, make_limitation
 NOW = datetime(2026, 12, 29, 10, 0, tzinfo=UTC)
 PAGE = "www.ejemplo.com"
 CONNECTIVITY = IncidentType.CONNECTIVITY
+# Las consultas que puede usar Conectividad
+NETWORK_TOOLS = {r.tool for task in PLANS[CONNECTIVITY].first(PAGE) for r in task.requests}
 
 
 # --- Un registro inventado: contesta sin tocar el equipo ---
@@ -182,7 +184,7 @@ def test_many_combinations_end_the_same():
 
 def test_healthy_network_only_skips_the_neighbors():
     _, asked, events = investigate(HEALTHY)
-    assert set(CATALOG) - tools(asked) == {"net.neighbors"}
+    assert NETWORK_TOOLS - tools(asked) == {"net.neighbors"}
     skipped = [data for type, data in events if type is EventType.TOOL_SKIPPED]
     assert [(item["label"], item["reason"]) for item in skipped] == [
         ("Equipos vecinos", "no hace falta, el router ya ha contestado"),
@@ -202,7 +204,7 @@ def test_without_network_the_dns_is_not_asked():
 def test_a_disabled_adapter_does_not_need_the_dns():
     # Aquí no se sabe nada del router, así que se pregunta por él antes de rendirse.
     _, asked, _ = investigate(scenario_answers("desactivado"), PAGE)
-    assert set(CATALOG) - tools(asked) == {"net.resolve_dns"}
+    assert NETWORK_TOOLS - tools(asked) == {"net.resolve_dns"}
 
 
 def test_a_silent_router_is_searched_in_the_network():
@@ -222,7 +224,7 @@ def test_a_connection_without_router_still_asks_the_dns():
 def test_what_could_not_be_read_is_not_taken_for_granted():
     unread = {"net.adapters": None, "net.ip_config": None, "net.ping_gateway": None}
     _, asked, _ = investigate(HEALTHY | unread)
-    assert tools(asked) == set(CATALOG)
+    assert tools(asked) == NETWORK_TOOLS
 
 
 def test_the_page_is_not_asked_if_nothing_works():

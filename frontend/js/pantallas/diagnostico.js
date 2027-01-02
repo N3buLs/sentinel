@@ -52,11 +52,13 @@ function crearDiagnostico() {
 const DESTINOS = '1.1.1.1, 8.8.8.8, www.microsoft.com y www.google.com';
 
 function mostrarQueSeLee() {
-  const real = leeElEquipo(casoElegido);
-  $('#campo-pagina').hidden = !real;
-  $('#aviso-datos').textContent = real
-    ? `Lee tu equipo sin cambiar nada. Hará pruebas con tu router, ${DESTINOS}, y con la página que escribas.`
-    : 'De momento es una demostración: los datos no son de tu equipo.';
+  const conRed = CASOS[casoElegido].clave === 'connectivity';
+  $('#campo-pagina').hidden = !(enAplicacion && conRed);
+  $('#aviso-datos').textContent = !enAplicacion
+    ? 'Es una demostración: los datos no son de tu equipo.'
+    : conRed
+      ? `Lee tu equipo sin cambiar nada. Hará pruebas con tu router, ${DESTINOS}, y con la página que escribas.`
+      : 'Lee tu equipo sin cambiar nada. Mide unos segundos: es mejor hacerlo mientras va lento.';
   if (pantallaActual === 'diagnostico') ponerSello(pantallaActual);
 }
 

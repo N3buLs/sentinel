@@ -5,17 +5,14 @@
    enseñan datos simulados sin decirlo.
    ============================================================ */
 
-/* ---------- ¿Se lee el equipo de verdad? ----------
-   Solo en la aplicación, y solo en los tipos marcados como "real" en casos.js */
-const leeElEquipo = (caso) => enAplicacion && Boolean(CASOS[caso].real);
-
 const esReal = (investigacion) => investigacion.source === 'real';
 const textoOrigen = (real) => (real ? 'Datos reales' : 'Datos simulados');
 
 /* ---------- Qué se enseña en cada pantalla: true si todo es real ---------- */
 const ORIGEN = {
-  diagnostico: () => leeElEquipo(casoElegido),
-  analisis: () => leeElEquipo(casoElegido),
+  // la aplicación lee el equipo; en un navegador es una demostración
+  diagnostico: () => enAplicacion,
+  analisis: () => enAplicacion,
   resultado: () => esReal(diagnosticoAbierto.investigacion),
 };
 
