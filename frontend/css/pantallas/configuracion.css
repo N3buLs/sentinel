@@ -139,6 +139,26 @@
   transform: translateX(2.9rem);
 }
 
+/* ---------- Pasos para tener la IA local ---------- */
+
+.ayuda-ia {
+  border-top: 0.15rem solid #e8e8ed;
+  padding: 1.4rem 1.2rem;
+  font-size: 1.6rem;
+  line-height: 1.5;
+}
+.ayuda-ia ol {
+  margin-top: 0.4rem;
+  padding-left: 2.6rem;
+  list-style: decimal;
+}
+.ayuda-ia code {
+  background: #ececf0;
+  border-radius: 0.5rem;
+  padding: 0.1rem 0.7rem;
+  user-select: all; /* un clic selecciona el comando entero */
+}
+
 /* ---------- Valores fijos y repositorio ---------- */
 
 .valor-fijo {

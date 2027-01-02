@@ -1,7 +1,7 @@
 # Arquitectura de SENTINEL
 
 > [!IMPORTANT]
-> **Estado: aprobada el 2026-12-25.** FASE 4 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos, las herramientas reales de red (`sentinel/tools/`) y el motor con las reglas de Conectividad (`sentinel/evidence/` e `incidents/`). **Conectividad ya lee el equipo de verdad**; Rendimiento e Inicio siguen simulados y lo dicen en pantalla. En Conectividad los agentes ya deciden con reglas qué comprobar (`sentinel/agents/`); falta el Orchestrator.
+> **Estado: aprobada el 2026-12-25.** FASE 4 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos, las herramientas reales de red (`sentinel/tools/`) y el motor con las reglas de Conectividad (`sentinel/evidence/` e `incidents/`). **Conectividad ya lee el equipo de verdad**; Rendimiento e Inicio siguen simulados y lo dicen en pantalla. En Conectividad los agentes ya deciden con reglas qué comprobar y el Orchestrator los coordina (`sentinel/agents/`). La conexión con Ollama (`sentinel/ai/`) existe, pero todavía no participa.
 
 ## 1. La idea en un dibujo
 
@@ -83,7 +83,9 @@ sentinel/                         ← repo
 │   │   ├── connectivity.py       reglas · connectivity_causes.py, sus textos
 │   │   ├── connectivity_plan.py  qué se consulta, cuándo no hace falta y cuándo hay otra ronda
 │   │   └── performance.py
-│   ├── ai/                       provider.py · ollama.py · prompts/
+│   ├── ai/
+│   │   ├── provider.py           preguntar a una IA y comprobar lo que contesta
+│   │   └── ollama.py             hablar con Ollama, solo en este equipo
 │   ├── reports/                  generator.py · plantilla
 │   └── storage/                  database.py
 ├── frontend/                     index.html · css/ · js/ · assets/ (fuentes incluidas)
@@ -107,10 +109,11 @@ sentinel/                         ← repo
 | `get_investigation(id)` / `list_investigations()` | Detalle e historial |
 | `get_events(id, since)` | Recupera eventos perdidos |
 | `export_report(id, format)` | Guarda el informe donde elija el usuario |
-| `get_system_status()` | Resumen del sistema de Inicio y si hay Ollama |
+| `get_ai_status()` | Si Ollama está abierto y qué modelo se usaría |
+| `get_system_status()` | Resumen del sistema de Inicio |
 | `minimize()` / `toggle_maximize()` / `close()` | Botones de la ventana |
 
-Ya funcionan los botones de la ventana, `start_investigation`, `cancel_investigation`, `get_events` y `get_investigation`. Las demás se añaden cuando haya datos que devolver.
+Ya funcionan los botones de la ventana, `start_investigation`, `cancel_investigation`, `get_events`, `get_investigation` y `get_ai_status`. Las demás se añaden cuando haya datos que devolver.
 
 **Python avisa a JavaScript** con eventos numerados:
 
@@ -486,8 +489,11 @@ La IA hace tres cosas: **interpretar** la descripción, **proponer** el siguient
 | Texto malicioso en un evento | Es un dato más: la IA no tiene ningún permiso que aprovechar |
 
 - `LLMProvider` es una interfaz con dos versiones: Ollama y una falsa para los tests.
-- Solo se conecta a Ollama en el propio equipo. Los datos no salen del PC.
-- **El modelo se elegirá midiendo** varios que quepan en 4 GB, en la FASE 4.
+- Solo se conecta a Ollama en el propio equipo, y la dirección está escrita en el código. Los datos no salen del PC.
+- Ollama también ofrece modelos en la nube. SENTINEL no los usa: solo acepta los de su lista (`MODELS`) y que estén descargados.
+- La conexión no usa librerías nuevas. Tiene tiempo límite y, si se cancela, se corta al momento y Ollama deja de trabajar.
+- De momento, la IA **no participa en los diagnósticos**: Configuración enseña si está disponible y, si falta algo, los pasos para tenerla.
+- **Modelo elegido midiendo: `llama3.2:3b`.** Entiende las diez descripciones de prueba y contesta en uno o dos segundos. `granite4:3b` falló seis de diez y `qwen3:4b` copiaba el texto en vez de explicarlo.
 - La explicación de la IA se muestra separada y etiquetada, junto al diagnóstico de las reglas.
 
 ---

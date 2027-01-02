@@ -4,10 +4,12 @@ Cada función sin guion bajo delante se puede llamar desde la página con
 window.pywebview.api.nombre(). Por eso aquí solo está lo imprescindible.
 """
 
+import asyncio
 from typing import Any
 
 import webview
 
+from .ai import read_status
 from .events import Event
 from .runner import Runner
 from .tools.page import PageError
@@ -81,6 +83,12 @@ class Bridge:
     def get_investigation(self, id: str) -> dict[str, Any]:
         """Devuelve la investigación. El diagnóstico solo está si ha terminado."""
         return self._runner.investigation(id).model_dump(mode="json")
+
+    # --- IA local ---
+
+    def get_ai_status(self) -> dict[str, Any]:
+        """Dice si Ollama está abierto y qué modelo usaría."""
+        return asyncio.run(read_status()).model_dump()
 
     def _send_event(self, event: Event) -> None:
         if self._closing:

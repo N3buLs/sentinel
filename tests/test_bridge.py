@@ -65,6 +65,7 @@ def test_page_can_only_use_the_agreed_functions(bridge):
     assert visible == {
         "minimize", "toggle_maximize", "close",
         "start_investigation", "cancel_investigation", "get_events", "get_investigation",
+        "get_ai_status",
     }
 
 

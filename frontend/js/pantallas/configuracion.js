@@ -2,8 +2,9 @@
    PANTALLA: CONFIGURACIÓN
    ------------------------------------------------------------
    Los ajustes se guardan en localStorage, la memoria de la página.
-   Aquí solo salen los que ya funcionan. Los de la IA, los informes
-   y los agentes se añadirán cuando exista esa parte.
+   Aquí solo salen los que ya funcionan. Los de los informes y los
+   agentes se añadirán cuando exista esa parte. De la IA, de momento,
+   solo se enseña si está disponible.
    ============================================================ */
 
 /* ---------- Valores de fábrica ---------- */
@@ -63,9 +64,10 @@ const desplegableAjuste = (ajuste, opciones) =>
 const interruptor = (ajuste, nombre) =>
   `<button class="interruptor" role="switch" aria-checked="${ajustes[ajuste]}" data-interruptor="${ajuste}" aria-label="${nombre}"><i></i></button>`;
 
-const valorFijo = (texto) => `<span class="valor-fijo">${texto}</span>`;
+const valorFijo = (texto, id = '') =>
+  `<span class="valor-fijo"${id && ` id="${id}"`}>${texto}</span>`;
 
-/* ---------- Las dos tarjetas ---------- */
+/* ---------- Las tres tarjetas ---------- */
 const tarjetaGeneral = () =>
   tarjetaAjustes(0, 'engranaje', 'General', 'Pantalla inicial y efectos de la interfaz.', [
     filaAjuste(
@@ -92,8 +94,16 @@ const tarjetaGeneral = () =>
     ),
   ]);
 
+const tarjetaIA = () =>
+  tarjetaAjustes(1, 'bombilla', 'IA local', 'Opcional. Se ejecuta en este equipo.', [
+    filaAjuste('encendido', 'Ollama', valorFijo('Comprobando...', 'ia-ollama')),
+    filaAjuste('cubo', 'Modelo', valorFijo('Comprobando...', 'ia-modelo')),
+    filaAjuste('lista', 'Los diagnósticos usan', valorFijo('Solo reglas')),
+    '<div class="ayuda-ia" id="ia-ayuda" hidden></div>',
+  ]);
+
 const tarjetaAcercaDe = () =>
-  tarjetaAjustes(1, 'info', 'Acerca de', 'Estado de la aplicación y repositorio.', [
+  tarjetaAjustes(2, 'info', 'Acerca de', 'Estado de la aplicación y repositorio.', [
     filaAjuste('cubo', 'Versión', valorFijo('En desarrollo')),
     filaAjuste('documento', 'Datos', valorFijo(leeElEquipo('conectividad') ? 'Conectividad, reales' : 'Simulados')),
     filaAjuste(
@@ -102,6 +112,33 @@ const tarjetaAcercaDe = () =>
       `<button class="repositorio" data-repositorio>${icono('enlace-externo')}github.com/N3buLs/sentinel</button>`,
     ),
   ]);
+
+/* ---------- Estado de la IA ----------
+   Se pregunta cada vez que se entra: Ollama se puede abrir o cerrar en cualquier momento */
+const pasosIA = (abierto, modelo) =>
+  `<b>Para tenerla lista:</b><ol>
+    ${abierto ? '' : '<li>Instala Ollama desde <b>ollama.com</b>. Si ya lo tienes, ábrelo.</li>'}
+    <li>Abre PowerShell y descarga el modelo: <code>ollama pull ${modelo}</code></li>
+    <li>Vuelve a entrar en esta pantalla.</li>
+  </ol>`;
+
+async function pintarEstadoIA() {
+  let textos = ['Solo en la aplicación', '—'];
+  let ayuda = '';
+  if (enAplicacion) {
+    try {
+      const { running, model, recommended } = await window.pywebview.api.get_ai_status();
+      textos = running ? ['Disponible', model || 'Ninguno instalado'] : ['No detectado', '—'];
+      if (!model) ayuda = pasosIA(running, recommended);
+    } catch {
+      textos = ['No se ha podido comprobar', '—'];
+    }
+  }
+  $('#ia-ollama').textContent = textos[0];
+  $('#ia-modelo').textContent = textos[1];
+  $('#ia-ayuda').innerHTML = ayuda;
+  $('#ia-ayuda').hidden = !ayuda;
+}
 
 /* ---------- Entrar en la pantalla ---------- */
 const CIFRAS_CONFIGURACION = [
@@ -114,11 +151,15 @@ const CIFRAS_CONFIGURACION = [
 let rehacerAjustes = true;
 function mostrarConfiguracion(soloPreparar) {
   if (!soloPreparar) mostrarCifras(10, CIFRAS_CONFIGURACION);
-  if (!rehacerAjustes) return;
+  if (rehacerAjustes) crearConfiguracion();
+  if (!soloPreparar) pintarEstadoIA();
+}
+
+function crearConfiguracion() {
   rehacerAjustes = false;
   $('#config').innerHTML = `
     <div class="ajustes">
-      ${tarjetaGeneral()}${tarjetaAcercaDe()}
+      ${tarjetaGeneral()}${tarjetaIA()}${tarjetaAcercaDe()}
     </div>
     <div class="acciones ajustes-pie">
       <button class="boton" data-restablecer>${icono('deshacer')}Restablecer valores</button>
