@@ -74,11 +74,21 @@ class AgentTask:
 
 
 @dataclass(frozen=True)
+class Option:
+    """Una comprobación más que puede proponer la IA. La elige, pero no puede cambiarla."""
+
+    agent: str
+    request: Request
+    text: str  # para qué sirve
+
+
+@dataclass(frozen=True)
 class Plan:
     """Qué se encarga al empezar y qué más se pide según lo que se va encontrando."""
 
     first: Callable[[str | None], list[AgentTask]]  # recibe la página de la persona
     more: Callable[[Any], list[AgentTask]]          # recibe todo lo encontrado
+    options: dict[str, Option] = field(default_factory=dict)
 
 
 # --- Señales y reglas ---

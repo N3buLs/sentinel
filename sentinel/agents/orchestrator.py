@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from ..domain import Fact, Limitation
-from ..incidents.base import AgentTask, Plan, Request, View
+from ..incidents.base import AgentTask, Option, Plan, Request, Step, View
 from ..tools.catalog import CATALOG
 from ..tools.registry import Registry
 from .agent import Agent, AgentResult, Budget, Report
@@ -50,6 +50,25 @@ class Orchestrator:
                 label = CATALOG[request.tool].label
                 found.limitations.append(Limitation(subject=label, reason=Budget.REASON))
         return found
+
+    def options(self) -> dict[str, Option]:
+        """Lo que todavía se puede proponer: lo que no se ha encargado ya."""
+        return {
+            id: option for id, option in self._plan.options.items()
+            if option.request not in self._ordered
+        }
+
+    async def extra(self, options: list[Option], found: AgentResult) -> None:
+        """Una ronda más con lo que ha propuesto la IA. Pasa por los mismos límites."""
+        tasks = [
+            AgentTask(
+                agent, "Comprobando lo que propone la IA local...",
+                (tuple(Step(option.request) for option in options if option.agent == agent),),
+                reason="lo propone la IA local",
+            )
+            for agent in dict.fromkeys(option.agent for option in options)
+        ]
+        await self._round(self._only_new(tasks), found)
 
     async def _round(self, tasks: list[AgentTask], found: AgentResult) -> None:
         """Los agentes de una ronda trabajan a la vez. Si uno falla, se paran los demás."""

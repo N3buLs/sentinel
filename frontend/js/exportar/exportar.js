@@ -93,7 +93,7 @@ function exportarInforme(registro, formato) {
 
 /* ---------- Exportar desde Resultado, en Markdown ---------- */
 function exportarResultado({ investigacion, fecha }) {
-  const { description, facts, limitations, diagnosis } = investigacion;
+  const { description, facts, limitations, diagnosis, ai } = investigacion;
   const nivel = nivelDe(investigacion);
   const causa = causaDe(investigacion);
   const apartados = [
@@ -105,6 +105,8 @@ function exportarResultado({ investigacion, fecha }) {
     ['Evidencias', facts.map(({ label, text }) => label + ': ' + text)],
     ['Recomendaciones', diagnosis.next_steps],
     ['Limitaciones', limitations.map(({ subject, reason }) => subject + ': ' + reason)],
+    // el texto de la IA va al final y con su nombre
+    ...(ai?.explanation ? [[`Explicación de la IA local (${ai.model})`, [ai.explanation]]] : []),
   ].map(([titulo, textos]) => {
     const contenido = textos.length > 1 ? textos.map((t) => '- ' + t).join('\n') : textos[0];
     return `## ${titulo}\n\n${contenido}`;

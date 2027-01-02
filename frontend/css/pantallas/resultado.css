@@ -335,3 +335,13 @@
   color: var(--gris-texto);
   font-size: 1.85rem;
 }
+
+/* ---------- Texto de la IA local: aparte y con su nombre ---------- */
+
+.ia-local {
+  border: 0.2rem dashed #c9cbd0;
+  margin-bottom: 1.6rem;
+}
+.ia-local p + p {
+  margin-top: 0.8rem;
+}

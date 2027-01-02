@@ -10,6 +10,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from itertools import count
 
+from .agents import AiHelper
 from .domain import IncidentType, Investigation, InvestigationStatus
 from .events import Event, EventLog, EventType
 from .incidents import PLANS
@@ -78,7 +79,7 @@ class _Run:
         for phase in FINAL_PHASES:
             self.log.add(EventType.INVESTIGATION_PHASE, phase=phase)
             await asyncio.sleep(self._job.phase_seconds)
-        return self._job.finish(datetime.now(UTC))
+        return await self._job.finish()
 
 
 # --- Todas las investigaciones ---
@@ -91,13 +92,15 @@ class Runner:
         self._runs: dict[str, _Run] = {}
         self._numbers = count(1)
 
-    def start(self, description: str, incident: str, page: str = "") -> str:
+    def start(
+        self, description: str, incident: str, page: str = "", ai: AiHelper | None = None
+    ) -> str:
         incident_type = IncidentType(incident)
         now = datetime.now(UTC)
         id = f"INV-{next(self._numbers):04d}"
         # La página y el escenario se comprueban antes de parar la anterior.
         if incident_type in PLANS:
-            job = RealJob(id, description, incident_type, now, clean_page(page))
+            job = RealJob(id, description, incident_type, now, clean_page(page), ai)
         else:
             job = SimulatedJob(id, description, load_scenario(SIMULATED[incident_type]), now)
         self.cancel_all()

@@ -558,7 +558,8 @@ const EJEMPLOS = {
         "detail": null,
         "proof": null,
         "metrics": []
-      }
+      },
+      "ai": null
     }
   },
   "correcto": {
@@ -1036,7 +1037,8 @@ const EJEMPLOS = {
         "detail": null,
         "proof": null,
         "metrics": []
-      }
+      },
+      "ai": null
     }
   },
   "cpu": {
@@ -1333,7 +1335,8 @@ const EJEMPLOS = {
             "value": "Alto"
           }
         ]
-      }
+      },
+      "ai": null
     }
   },
   "desactivado": {
@@ -1714,7 +1717,8 @@ const EJEMPLOS = {
             "value": "Alto"
           }
         ]
-      }
+      },
+      "ai": null
     }
   },
   "dns": {
@@ -2279,7 +2283,8 @@ const EJEMPLOS = {
             "value": "Alto"
           }
         ]
-      }
+      },
+      "ai": null
     }
   },
   "lenta": {
@@ -2794,7 +2799,8 @@ const EJEMPLOS = {
             "value": "Medio"
           }
         ]
-      }
+      },
+      "ai": null
     }
   },
   "proveedor": {
@@ -3343,7 +3349,8 @@ const EJEMPLOS = {
         "detail": null,
         "proof": null,
         "metrics": []
-      }
+      },
+      "ai": null
     }
   },
   "proxy": {
@@ -3852,7 +3859,8 @@ const EJEMPLOS = {
             "value": "Alto"
           }
         ]
-      }
+      },
+      "ai": null
     }
   },
   "sin_ip": {
@@ -4344,7 +4352,8 @@ const EJEMPLOS = {
             "value": "Alto"
           }
         ]
-      }
+      },
+      "ai": null
     }
   },
   "sin_permisos": {
@@ -4519,7 +4528,8 @@ const EJEMPLOS = {
         "detail": null,
         "proof": null,
         "metrics": []
-      }
+      },
+      "ai": null
     }
   },
   "sin_respuesta": {
@@ -4936,7 +4946,8 @@ const EJEMPLOS = {
         "detail": null,
         "proof": null,
         "metrics": []
-      }
+      },
+      "ai": null
     }
   },
   "wifi": {
@@ -5276,7 +5287,8 @@ const EJEMPLOS = {
             "value": "85 ms"
           }
         ]
-      }
+      },
+      "ai": null
     }
   }
 };

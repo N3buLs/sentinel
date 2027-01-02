@@ -4,7 +4,7 @@ Una consulta solo se omite si con lo que ya se sabe no puede cambiar el diagnós
 Si algo no se ha podido leer, no se da por sabido: se sigue consultando.
 """
 
-from .base import AgentTask, Plan, Request, Step
+from .base import AgentTask, Option, Plan, Request, Step
 from .connectivity import NetworkView
 
 # Dos de cada, para no culpar a la conexión si el que falla es uno de ellos.
@@ -122,4 +122,20 @@ def more_rounds(net: NetworkView) -> list[AgentTask]:
     )]
 
 
-CONNECTIVITY_PLAN = Plan(first=first_round, more=more_rounds)
+# --- Lo que puede proponer la IA local cuando las reglas no confirman la causa ---
+
+OPTIONS = {
+    "vecinos": Option(
+        "network", Request("net.neighbors"), "ver si el router aparece en la red de casa"
+    ),
+    "servicios_semana": Option(
+        "event", Request("event.service_errors", {"hours": WEEK_HOURS}),
+        "buscar errores de los servicios de red de los últimos 7 días",
+    ),
+    "dns_otro_nombre": Option(
+        "network", Request("net.resolve_dns", {"name": NAMES[1], "server": SERVERS[0]}),
+        "buscar otra página con un DNS público, para comparar",
+    ),
+}
+
+CONNECTIVITY_PLAN = Plan(first=first_round, more=more_rounds, options=OPTIONS)

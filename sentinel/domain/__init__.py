@@ -8,6 +8,7 @@ los datos que no cumplen las reglas. No dependen de ninguna otra parte del progr
 from .evidence import EvidenceLink, Hypothesis, HypothesisStatus, PendingCheck
 from .facts import Fact, FactContent, Limitation, Source, ToolRun, ToolStatus
 from .investigation import (
+    AiNotes,
     AnalysisMode,
     Diagnosis,
     IncidentType,
@@ -19,6 +20,7 @@ from .investigation import (
 )
 
 __all__ = [
+    "AiNotes",
     "AnalysisMode",
     "Diagnosis",
     "EvidenceLink",

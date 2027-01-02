@@ -18,7 +18,12 @@ function analizarConPython({ texto, tipo, pagina }, { alRecibir, alTerminar }) {
   seguimiento = propio;
 
   const empezar = async () => {
-    const { id, error } = await window.pywebview.api.start_investigation(texto, tipo, pagina);
+    const { id, error } = await window.pywebview.api.start_investigation(
+      texto,
+      tipo,
+      pagina,
+      ajustes.usarIA,
+    );
     // la página escrita no vale: Python dice por qué
     if (error) return fallarSeguimiento(propio, error);
     // si se ha cancelado mientras Python contestaba, se le dice que pare

@@ -3,8 +3,7 @@
    ------------------------------------------------------------
    Los ajustes se guardan en localStorage, la memoria de la página.
    Aquí solo salen los que ya funcionan. Los de los informes y los
-   agentes se añadirán cuando exista esa parte. De la IA, de momento,
-   solo se enseña si está disponible.
+   agentes se añadirán cuando exista esa parte.
    ============================================================ */
 
 /* ---------- Valores de fábrica ---------- */
@@ -12,6 +11,7 @@ const AJUSTES_INICIALES = {
   pantallaInicial: 'inicio',
   animaciones: true,
   fondoAnimado: true,
+  usarIA: false, // tarda más, así que se activa a propósito
 };
 
 /* ---------- Leer y guardar ---------- */
@@ -98,7 +98,7 @@ const tarjetaIA = () =>
   tarjetaAjustes(1, 'bombilla', 'IA local', 'Opcional. Se ejecuta en este equipo.', [
     filaAjuste('encendido', 'Ollama', valorFijo('Comprobando...', 'ia-ollama')),
     filaAjuste('cubo', 'Modelo', valorFijo('Comprobando...', 'ia-modelo')),
-    filaAjuste('lista', 'Los diagnósticos usan', valorFijo('Solo reglas')),
+    filaAjuste('bombilla', 'Explicar y proponer con IA', interruptor('usarIA', 'Usar la IA local')),
     '<div class="ayuda-ia" id="ia-ayuda" hidden></div>',
   ]);
 

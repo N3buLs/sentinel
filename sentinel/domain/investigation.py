@@ -115,6 +115,16 @@ class Diagnosis(Strict):
         return self
 
 
+# --- Lo que añade la IA local ---
+
+class AiNotes(Strict):
+    """Va aparte del diagnóstico: la IA no puede cambiarlo ni confirmarlo."""
+
+    model: str
+    explanation: str | None = None              # el resultado con palabras sencillas
+    suggested_type: IncidentType | None = None  # si lo escrito parece otro tipo de problema
+
+
 # --- Investigación ---
 
 def _check_unique(name: str, ids: list[str]) -> None:
@@ -145,6 +155,7 @@ class Investigation(Strict):
     pending_checks: list[PendingCheck] = Field(default_factory=list)
     limitations: list[Limitation] = Field(default_factory=list)
     diagnosis: Diagnosis | None = None
+    ai: AiNotes | None = None  # solo si se ha usado y ha contestado
 
     @model_validator(mode="after")
     def _references_exist(self) -> Self:
@@ -172,6 +183,12 @@ class Investigation(Strict):
         if self.diagnosis:
             _check_known("hipótesis del diagnóstico", self.diagnosis.hypothesis_ids, hypotheses)
             _check_known("hecho descartado", self.diagnosis.ruled_out, facts)
+        return self
+
+    @model_validator(mode="after")
+    def _mode_is_honest(self) -> Self:
+        if (self.mode is AnalysisMode.LOCAL_AI) != (self.ai is not None):
+            raise ValueError("el modo IA local existe solo si la IA ha contestado")
         return self
 
     @model_validator(mode="after")

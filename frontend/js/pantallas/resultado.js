@@ -6,6 +6,7 @@
      1 y 2 -> detalles, prueba y métricas de la causa
      3     -> qué funciona y dónde está el fallo
      4     -> qué está bien y qué no se ha podido mirar
+   Si se ha usado la IA local, su texto va aparte y con su nombre.
    Al final, siempre, recomendaciones y evidencias.
 
    Todo sale de la investigación que devuelve Python: aquí solo
@@ -108,6 +109,22 @@ function crearListas({ facts, limitations, diagnosis }) {
   return `<div class="comprobado">${funciona}${mal}</div>`;
 }
 
+/* ---------- IA local: explica, pero no decide ---------- */
+function crearIA({ ai }) {
+  if (!ai) return '';
+  const lineas = [];
+  if (ai.explanation) lineas.push(`<p>${escapar(ai.explanation)}</p>`);
+  const otro = Object.values(CASOS).find(({ clave }) => clave && clave === ai.suggested_type);
+  if (otro)
+    lineas.push(`<p><b>Por lo que has escrito,</b> también conviene el diagnóstico de ${otro.nombre}.</p>`);
+  if (!lineas.length) return '';
+  return `<div class="tarjeta ia-local">
+    ${tituloTarjeta('bombilla', ai.explanation ? 'Con otras palabras' : 'Sugerencia')}
+    ${lineas.join('')}
+    <p class="nota">${icono('info')}Escrito por la IA local (${escapar(ai.model)}). El diagnóstico lo deciden las reglas.</p>
+  </div>`;
+}
+
 /* ---------- Evidencias técnicas: cada una se abre para ver de dónde sale ---------- */
 function crearEvidencia(hecho, agente) {
   const [dibujo, tipo] = TIPOS_EVIDENCIA[hecho.category];
@@ -166,7 +183,7 @@ function mostrarResultado(id) {
     'terminado',
     `<div><span class="pildora">${icono('visto')}<span class="destacado">Análisis completado</span></span></div>
     <h2>${nivel.barra}</h2>
-    <p>${numAgentes} agentes · ${facts.length} evidencias analizadas</p>`,
+    <p>${numAgentes} agentes · ${facts.length} evidencias analizadas · ${investigacion.ai ? 'Reglas e IA local' : 'Solo reglas'}</p>`,
     `<div class="datos-barra">
       ${datoBarra('cronometro', 'Tiempo total', duracionDe(investigacion))}
       ${datoBarra('capas', 'Agentes', numAgentes + ' / ' + numAgentes)}
@@ -178,6 +195,7 @@ function mostrarResultado(id) {
     ${crearNiveles(numero)}
     ${crearProblema(investigacion)}
     ${numero < 3 ? crearCausa(investigacion) : crearListas(investigacion)}
+    ${crearIA(investigacion)}
     <div class="tarjeta recomendaciones">
       ${tituloTarjeta('bombilla', numero === 4 ? 'Qué puedes hacer ahora' : 'Recomendaciones')}
       ${listaNumerada(diagnosis.next_steps)}

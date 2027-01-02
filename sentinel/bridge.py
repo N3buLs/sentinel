@@ -9,7 +9,8 @@ from typing import Any
 
 import webview
 
-from .ai import read_status
+from .agents import AiHelper
+from .ai import Ollama, read_status
 from .events import Event
 from .runner import Runner
 from .tools.page import PageError
@@ -63,13 +64,20 @@ class Bridge:
 
     # --- Investigaciones ---
 
-    def start_investigation(self, description: str, incident: str, page: str) -> dict[str, str]:
+    def start_investigation(
+        self, description: str, incident: str, page: str, use_ai: bool = False
+    ) -> dict[str, str]:
         """Empieza y devuelve {"id": ...} al momento, sin esperar al resultado.
 
         page es la página que ha escrito la persona. Si no vale, devuelve {"error": ...}.
+        use_ai: si se ha activado la IA local en Configuración. Sin Ollama, se sigue sin ella.
         """
+        helper = None
+        if use_ai:
+            model = asyncio.run(read_status()).model
+            helper = AiHelper(Ollama(model), model) if model else AiHelper(None)
         try:
-            return {"id": self._runner.start(description, incident, page)}
+            return {"id": self._runner.start(description, incident, page, helper)}
         except PageError as error:
             return {"error": str(error)}
 

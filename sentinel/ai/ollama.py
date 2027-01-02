@@ -14,8 +14,8 @@ from .provider import AiError, LLMProvider
 # La dirección está escrita aquí a propósito: no se puede cambiar desde fuera.
 HOST, PORT = "127.0.0.1", 11434
 
-# Los modelos que se pueden usar, el preferido primero. Este se ha elegido midiendo:
-# frente a granite4:3b y qwen3:4b, es el más rápido y el que mejor explica.
+# Los modelos que se pueden usar, el preferido primero. Se elige midiendo (measure.py):
+# frente a granite4:3b y qwen3:4b, este es el más rápido y el que mejor explica.
 MODELS = ("llama3.2:3b",)
 
 STATUS_SECONDS = 3

@@ -6,17 +6,18 @@ no nota la diferencia: solo cambia de dónde salen los datos, y siempre se dice.
 
 import asyncio
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import UTC, datetime
 
-from .agents import AgentResult, Budget, Orchestrator, Report, report_result
+from .agents import AgentResult, AiHelper, Budget, Orchestrator, Report, report_result
 from .domain import (
     AnalysisMode,
     IncidentType,
     Investigation,
     InvestigationStatus,
+    Limitation,
     Source,
 )
-from .evidence import conclude
+from .evidence import Conclusion, conclude
 from .events import EventType
 from .incidents import INCIDENTS, PLANS
 from .scenarios import Scenario
@@ -44,7 +45,7 @@ class Job(ABC):
         """Pone a trabajar a los agentes y avisa de todo lo que hacen."""
 
     @abstractmethod
-    def finish(self, finished_at: datetime) -> Investigation:
+    async def finish(self) -> Investigation:
         """La investigación terminada, con su diagnóstico."""
 
     def without_result(
@@ -72,41 +73,62 @@ class RealJob(Job):
     phase_seconds = 0  # no se espera para aparentar: las fases duran lo que duran
 
     def __init__(self, id: str, description: str, incident_type: IncidentType,
-                 started_at: datetime, page: str | None) -> None:
+                 started_at: datetime, page: str | None, ai: AiHelper | None = None) -> None:
         super().__init__(id, description, incident_type, started_at)
         self._tasks = PLANS[incident_type].first(page)
         self._registry = Registry(page=page)
+        self._ai = ai  # None: solo reglas
         self._found = AgentResult()  # lo de todos los agentes, junto
         self.totals = {task.agent: len(task.requests) for task in self._tasks}
 
     async def investigate(self, report: Report) -> None:
-        self._found = await Orchestrator(
+        orchestrator = Orchestrator(
             self._tasks,
             PLANS[self.incident_type],
             INCIDENTS[self.incident_type].view,
             self._registry,
             Budget(),
             report,
-        ).run()
+        )
+        self._found = await orchestrator.run()
+        if self._ai:
+            # Primero las reglas. La IA solo entra si no han dejado clara la causa.
+            await self._ai.check_type(self.description, self.incident_type)
+            result = self._conclude()
+            options = await self._ai.propose(
+                result.facts, result.diagnosis, orchestrator.options()
+            )
+            if options:
+                await orchestrator.extra(options, self._found)
 
-    def finish(self, finished_at: datetime) -> Investigation:
+    def _conclude(self) -> Conclusion:
         found = self._found
-        result = conclude(self.incident_type, found.runs, found.facts, found.limitations)
+        return conclude(self.incident_type, found.runs, found.facts, found.limitations)
+
+    async def finish(self) -> Investigation:
+        found, result = self._found, self._conclude()
+        notes = None
+        failed: list[Limitation] = []
+        if self._ai:
+            await self._ai.explain(result.diagnosis)
+            notes = self._ai.notes()
+            failed = self._ai.limitations()
         return Investigation(
             id=self.id,
             description=self.description,
             incident_type=self.incident_type,
             status=InvestigationStatus.COMPLETED,
-            mode=AnalysisMode.RULES,
+            mode=AnalysisMode.LOCAL_AI if notes else AnalysisMode.RULES,
             source=self.source,
             started_at=self.started_at,
-            finished_at=finished_at,
+            finished_at=datetime.now(UTC),
             runs=found.runs,
             facts=result.facts,
             hypotheses=result.hypotheses,
             pending_checks=result.pending_checks,
-            limitations=result.limitations,
+            limitations=[*result.limitations, *failed],
             diagnosis=result.diagnosis,
+            ai=notes,
         )
 
 
@@ -142,5 +164,5 @@ class SimulatedJob(Job):
             report_result(report, run, facts)
         report(EventType.AGENT_FINISHED, agent)
 
-    def finish(self, finished_at: datetime) -> Investigation:
-        return self._result.model_copy(update={"finished_at": finished_at})
+    async def finish(self) -> Investigation:
+        return self._result.model_copy(update={"finished_at": datetime.now(UTC)})

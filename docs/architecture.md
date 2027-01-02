@@ -1,7 +1,7 @@
 # Arquitectura de SENTINEL
 
 > [!IMPORTANT]
-> **Estado: aprobada el 2026-12-25.** FASE 4 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos, las herramientas reales de red (`sentinel/tools/`) y el motor con las reglas de Conectividad (`sentinel/evidence/` e `incidents/`). **Conectividad ya lee el equipo de verdad**; Rendimiento e Inicio siguen simulados y lo dicen en pantalla. En Conectividad los agentes ya deciden con reglas qué comprobar y el Orchestrator los coordina (`sentinel/agents/`). La conexión con Ollama (`sentinel/ai/`) existe, pero todavía no participa.
+> **Estado: aprobada el 2026-12-25.** FASE 4 en curso. Existen la ventana, la interfaz (`frontend/`), los modelos de datos (`sentinel/domain/`), el puente con sus eventos, las herramientas reales de red (`sentinel/tools/`) y el motor con las reglas de Conectividad (`sentinel/evidence/` e `incidents/`). **Conectividad ya lee el equipo de verdad**; Rendimiento e Inicio siguen simulados y lo dicen en pantalla. En Conectividad los agentes ya deciden con reglas qué comprobar y el Orchestrator los coordina (`sentinel/agents/`). La IA local (`sentinel/ai/`) es opcional: propone una comprobación más y explica el resultado.
 
 ## 1. La idea en un dibujo
 
@@ -75,7 +75,7 @@ sentinel/                         ← repo
 │   ├── agents/
 │   │   ├── agent.py              el bucle, común a los tres, y sus límites
 │   │   ├── planner.py            decide el siguiente paso con reglas
-│   │   ├── llm_planner.py        lo mismo, con IA local
+│   │   ├── ai_helper.py          la IA dentro de una investigación
 │   │   └── orchestrator.py       reparte el trabajo y pide otra ronda
 │   ├── evidence/                 engine.py · confidence.py
 │   ├── incidents/                un módulo por tipo de avería
@@ -85,7 +85,9 @@ sentinel/                         ← repo
 │   │   └── performance.py
 │   ├── ai/
 │   │   ├── provider.py           preguntar a una IA y comprobar lo que contesta
-│   │   └── ollama.py             hablar con Ollama, solo en este equipo
+│   │   ├── assistant.py          entender, proponer y explicar
+│   │   ├── ollama.py             hablar con Ollama, solo en este equipo
+│   │   └── measure.py            prueba de modelos, se lanza a mano
 │   ├── reports/                  generator.py · plantilla
 │   └── storage/                  database.py
 ├── frontend/                     index.html · css/ · js/ · assets/ (fuentes incluidas)
@@ -104,7 +106,7 @@ sentinel/                         ← repo
 
 | Función | Para qué |
 | --- | --- |
-| `start_investigation(description, incident, page)` | Empieza y devuelve un id **al momento**, o por qué no vale la página escrita |
+| `start_investigation(description, incident, page, use_ai)` | Empieza y devuelve un id **al momento**, o por qué no vale la página escrita |
 | `cancel_investigation(id)` | La detiene |
 | `get_investigation(id)` / `list_investigations()` | Detalle e historial |
 | `get_events(id, since)` | Recupera eventos perdidos |
@@ -168,14 +170,17 @@ Cada consulta del plan puede llevar dos preguntas: si sobra (`skip_if`) y si con
 
 Esto resuelve la contradicción entre "multiagente real" y "la IA es opcional":
 
-| | `RulePlanner` | `LLMPlanner` |
+| | `RulePlanner` | `AiHelper` |
 | --- | --- | --- |
 | Necesita Ollama | No | Sí |
-| Decide el siguiente paso | Con las reglas de la incidencia | El modelo elige **de la lista** de herramientas permitidas |
+| Cuándo decide | Siempre, el primero | Después de las reglas, y solo si no han confirmado la causa |
+| Qué decide | El siguiente paso, con las reglas de la incidencia | Una o dos comprobaciones más, **de una lista ya preparada** |
 | Resultado | Siempre el mismo | Puede variar |
-| Si falla | — | Vuelve a `RulePlanner` y se anota |
+| Si falla | — | Se sigue solo con reglas y se anota en Limitaciones |
 
-La interfaz dice siempre en qué modo está, al pie de la barra lateral: **"Reglas"** o **"IA local"**. Llamar IA a unas reglas sería justo lo que no queremos.
+Así la IA puede añadir pruebas, pero nunca quitar una que hacía falta.
+
+El resultado dice siempre cómo se ha hecho: **"Solo reglas"** o **"Reglas e IA local"**. Llamar IA a unas reglas sería justo lo que no queremos.
 
 ### Agentes
 
@@ -478,13 +483,12 @@ No se muestra "87 %": parecería una probabilidad medida y no lo es. Se muestra 
 
 ## 9. Ollama, opcional
 
-La IA hace tres cosas: **interpretar** la descripción, **proponer** el siguiente paso o una hipótesis, y **explicar** el resultado con palabras sencillas.
+La IA hace tres cosas: **interpretar** la descripción, **proponer** una comprobación más y **explicar** el resultado con palabras sencillas.
 
 | Límite | Cómo se impone |
 | --- | --- |
 | Responde en JSON | Se valida con Pydantic; un reintento y después reglas |
 | Solo herramientas de su agente | Lo comprueba el Registry, no el prompt |
-| Cada hipótesis cita hechos que existen | El motor rechaza las que no |
 | No cambia la confianza ni confirma | Esos campos no están en su respuesta |
 | Texto malicioso en un evento | Es un dato más: la IA no tiene ningún permiso que aprovechar |
 
@@ -492,8 +496,12 @@ La IA hace tres cosas: **interpretar** la descripción, **proponer** el siguient
 - Solo se conecta a Ollama en el propio equipo, y la dirección está escrita en el código. Los datos no salen del PC.
 - Ollama también ofrece modelos en la nube. SENTINEL no los usa: solo acepta los de su lista (`MODELS`) y que estén descargados.
 - La conexión no usa librerías nuevas. Tiene tiempo límite y, si se cancela, se corta al momento y Ollama deja de trabajar.
-- De momento, la IA **no participa en los diagnósticos**: Configuración enseña si está disponible y, si falta algo, los pasos para tenerla.
-- **Modelo elegido midiendo: `llama3.2:3b`.** Entiende las diez descripciones de prueba y contesta en uno o dos segundos. `granite4:3b` falló seis de diez y `qwen3:4b` copiaba el texto en vez de explicarlo.
+- Configuración enseña si está disponible y, si falta algo, los pasos para tenerla.
+- Está apagada hasta que la persona la activa en Configuración, porque hace el análisis más largo.
+- La IA **no propone causas**. Se midió con ocho escenarios y ningún modelo pequeño acertó más de cuatro.
+- Solo explica las averías. Con la conexión bien, el modelo llegó a decir que no funcionaba.
+- Si la explicación trae un número que no estaba en el diagnóstico, o se ha cortado a medias, no se enseña.
+- **Modelo elegido midiendo: `llama3.2:3b`** (`python -m sentinel.ai.measure`). Entiende las diez descripciones de prueba y contesta en uno o dos segundos. `granite4:3b` falló seis de diez y `qwen3:4b` copiaba el texto en vez de explicarlo.
 - La explicación de la IA se muestra separada y etiquetada, junto al diagnóstico de las reglas.
 
 ---

@@ -8,10 +8,15 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from test_real import Investigator, windows  # noqa: F401
 
+from sentinel.agents import AiHelper
 from sentinel.ai import MODELS, AiError, LLMProvider, Ollama, ollama, read_status
+from sentinel.ai import assistant, measure
 from sentinel.bridge import Bridge
 from sentinel.domain.base import Strict
+from sentinel.incidents import PLANS
+from sentinel.tools.catalog import CATALOG
 
 
 class Reply(Strict):
@@ -190,3 +195,120 @@ def test_status_without_ollama(monkeypatch):
     assert Bridge().get_ai_status() == {
         "running": False, "model": None, "recommended": MODELS[0],
     }
+
+
+# --- Lo que hace la IA: elegir entre opciones cerradas y explicar ---
+
+CHECKS = {"mirar": "Mirar otra vez", "buscar": "Buscar errores"}
+
+
+def test_the_ai_only_chooses_from_the_list():
+    ai = FakeAI('{"checks": ["mirar", "mirar"]}')
+    assert asyncio.run(assistant.propose(ai, measure.simulated("dns").facts, CHECKS)) == ["mirar"]
+
+
+@pytest.mark.parametrize("bad", [
+    '{"checks": ["net.adapters"]}',                   # existe, pero no está en la lista
+    '{"checks": ["mirar", "buscar", "mirar"]}',       # demasiadas
+    '{"checks": ["mirar"], "command": "del"}',
+])
+def test_what_is_not_in_the_list_is_rejected(bad):
+    with pytest.raises(AiError):
+        asyncio.run(assistant.propose(FakeAI(bad, bad), measure.simulated("dns").facts, CHECKS))
+
+
+@pytest.mark.parametrize("text, reason", [
+    ("El DNS falla en el 87 por ciento de los casos.", "inventados"),
+    ("El DNS no contesta y por eso no se", "a medias"),
+])
+def test_a_bad_explanation_is_not_shown(text, reason):
+    ai = FakeAI(json.dumps({"text": text}))
+    with pytest.raises(AiError, match=reason):
+        asyncio.run(assistant.explain(ai, measure.simulated("dns").diagnosis))
+
+
+# --- La IA dentro de una investigación ---
+
+KIND = '{"answer": "connectivity"}'
+NOTHING = '{"checks": []}'
+TEXT = '{"text": "Tu equipo llega al router, pero no sale a internet."}'
+
+
+@pytest.fixture
+def no_exit(windows):
+    """El router contesta y no hay internet: las reglas saben la zona, pero no la causa."""
+    windows.changes["net_test_tcp.ps1"] = lambda params: [
+        {"destination": params["destination"], "status": "timeout", "ms": 8000}
+    ]
+    windows.changes["net_resolve_dns.ps1"] = lambda params: [{
+        "name": params["name"], "public": params["server"] is not None,
+        "servers": ["192.168.1.1"], "status": "timeout", "ms": 7000,
+    }]
+    return windows
+
+
+def investigate(ai, description="No tengo internet"):
+    investigator = Investigator()
+    helper = AiHelper(ai, "modelo") if ai else AiHelper(None)
+    id = investigator.runner.start(description, "connectivity", ai=helper)
+    investigator.wait()
+    return investigator.runner.investigation(id)
+
+
+def test_the_ai_can_ask_for_one_more_check(no_exit):
+    result = investigate(FakeAI(KIND, '{"checks": ["servicios_semana"]}', TEXT))
+    hours = [params["hours"] for script, params in no_exit.asked if "service_errors" in script]
+    assert hours[-1] == 7 * 24
+    assert result.mode == "local_ai"
+    assert result.ai.explanation == "Tu equipo llega al router, pero no sale a internet."
+
+
+def test_the_ai_does_not_change_the_diagnosis(no_exit):
+    with_ai = investigate(FakeAI(KIND, NOTHING, TEXT))
+    assert with_ai.diagnosis == investigate(None).diagnosis
+
+
+def test_a_healthy_computer_is_not_explained(windows):
+    # Todo va bien y se ha mirado todo: no hay nada que proponer ni que explicar.
+    ai = FakeAI(KIND, TEXT)
+    assert investigate(ai).ai.explanation is None
+    assert ai.replies == [TEXT]
+
+
+def test_another_kind_of_problem_is_suggested(windows):
+    result = investigate(FakeAI('{"answer": "performance"}'), "Va muy lento")
+    assert result.incident_type == "connectivity"  # no se cambia lo que ha elegido la persona
+    assert result.ai.suggested_type == "performance"
+
+
+@pytest.mark.parametrize("replies, reason", [
+    (("mal", "mal"), "No ha contestado bien"), (None, "Ollama no está abierto"),
+])
+def test_without_a_good_ai_the_rules_go_on(no_exit, replies, reason):
+    result = investigate(FakeAI(*replies) if replies else None)
+    assert result.mode == "rules" and result.ai is None and result.diagnosis
+    limitation = next(item for item in result.limitations if item.subject == "La IA local")
+    assert limitation.reason.startswith(reason)
+
+
+def test_every_option_of_the_ai_is_allowed():
+    for plan in PLANS.values():
+        for option in plan.options.values():
+            spec = CATALOG[option.request.tool]
+            assert option.agent in spec.allowed_agents
+            spec.params.model_validate(option.request.params)
+
+
+# --- La prueba de modelos ---
+
+def test_the_measure_counts_right_and_wrong():
+    class Always(LLMProvider):
+        async def _reply(self, messages, schema):
+            return '{"answer": "connectivity"}'
+
+    score = asyncio.run(measure.measure(Always()))
+    assert (len(score.seconds), score.right, len(score.wrong)) == (10, 3, 7)
+
+
+def test_invented_numbers_are_noticed():
+    assert assistant.invented_numbers("Tarda 7 segundos y falla 20 veces", "7 segundos") == {"20"}
